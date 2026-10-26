@@ -28,7 +28,7 @@ export const AnalyticsDashboard = () => {
   const convertedLeads = leads.filter((l) => l.status === LEAD_STATUS.CONVERTED).length;
   const interestedLeads = leads.filter((l) => l.status === LEAD_STATUS.INTERESTED).length;
   const callbackLeads = leads.filter((l) => l.status === LEAD_STATUS.CALLBACK_REQUIRED).length;
-  const connectedLeads = leads.filter((l) => l.status === LEAD_STATUS.CONNECTED).length;
+  const notAnsweredLeads = leads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED || l.status === 'Connected').length;
   const invalidLeads = leads.filter((l) => l.status === LEAD_STATUS.INVALID_NUMBER).length;
   const notInterestedLeads = leads.filter((l) => l.status === LEAD_STATUS.NOT_INTERESTED).length;
   const newLeads = leads.filter((l) => l.status === LEAD_STATUS.NEW).length;
@@ -46,7 +46,7 @@ export const AnalyticsDashboard = () => {
     const closed = callerLeads.filter((l) => l.status === LEAD_STATUS.CONVERTED).length;
     const interested = callerLeads.filter((l) => l.status === LEAD_STATUS.INTERESTED).length;
     const callbacks = callerLeads.filter((l) => l.status === LEAD_STATUS.CALLBACK_REQUIRED).length;
-    const connected = callerLeads.filter((l) => l.status === LEAD_STATUS.CONNECTED).length;
+    const notAnswered = callerLeads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED || l.status === 'Connected').length;
     const dials = callerLeads.reduce((acc, l) => acc + (l.history?.length || 0), 0);
     const callerConversionRate = totalAssigned > 0 ? ((closed / totalAssigned) * 100).toFixed(1) : '0';
 
@@ -56,7 +56,7 @@ export const AnalyticsDashboard = () => {
       closed,
       interested,
       callbacks,
-      connected,
+      notAnswered,
       dials,
       conversionRate: callerConversionRate,
     };
@@ -113,7 +113,7 @@ export const AnalyticsDashboard = () => {
             </div>
           </div>
           <p className="text-2xl font-black text-slate-900 mt-2">{totalDialsLogged}</p>
-          <p className="text-[11px] text-sky-600 font-semibold mt-0.5">{connectedLeads} connected calls</p>
+          <p className="text-[11px] text-amber-600 font-semibold mt-0.5">{notAnsweredLeads} not answered calls</p>
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
@@ -155,7 +155,7 @@ export const AnalyticsDashboard = () => {
                 <th className="p-3">Telecaller</th>
                 <th className="p-3 text-center">Assigned Leads</th>
                 <th className="p-3 text-center">Total Dials</th>
-                <th className="p-3 text-center">Connected</th>
+                <th className="p-3 text-center">Not Answered</th>
                 <th className="p-3 text-center">Interested</th>
                 <th className="p-3 text-center">Callbacks</th>
                 <th className="p-3 text-center">Converted</th>
@@ -183,7 +183,7 @@ export const AnalyticsDashboard = () => {
                     <td className="p-3 text-center font-mono font-bold text-blue-600 bg-blue-50/40">
                       {item.dials}
                     </td>
-                    <td className="p-3 text-center font-mono text-sky-700">{item.connected}</td>
+                    <td className="p-3 text-center font-mono text-amber-700">{item.notAnswered}</td>
                     <td className="p-3 text-center font-mono font-bold text-emerald-600">
                       {item.interested}
                     </td>
@@ -218,10 +218,10 @@ export const AnalyticsDashboard = () => {
             {[
               { label: 'Total Leads In System', count: totalLeads, color: 'bg-brand-navy', pct: 100 },
               {
-                label: 'Connected / Contacted',
-                count: connectedLeads + interestedLeads + callbackLeads + convertedLeads,
+                label: 'Engaged / Contacted',
+                count: notAnsweredLeads + interestedLeads + callbackLeads + convertedLeads,
                 color: 'bg-sky-500',
-                pct: totalLeads ? Math.round(((connectedLeads + interestedLeads + callbackLeads + convertedLeads) / totalLeads) * 100) : 0,
+                pct: totalLeads ? Math.round(((notAnsweredLeads + interestedLeads + callbackLeads + convertedLeads) / totalLeads) * 100) : 0,
               },
               {
                 label: 'High Interest & In Pipeline',

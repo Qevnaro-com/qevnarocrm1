@@ -415,6 +415,7 @@ export const TelecallingScreen = () => {
                     {/* Quick Note Tags */}
                     <div className="hidden sm:flex items-center gap-1.5">
                       {[
+                        'Not answered',
                         'Interested in demo',
                         'Call back later',
                         'Budget constraints',

@@ -55,6 +55,7 @@ const leadSchema = new mongoose.Schema(
       type: String,
       enum: [
         'New',
+        'Not Answered',
         'Connected',
         'Interested',
         'Not Interested',

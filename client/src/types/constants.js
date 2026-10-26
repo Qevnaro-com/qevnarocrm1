@@ -6,13 +6,21 @@ export const ROLES = {
 
 export const LEAD_STATUS = {
   NEW: 'New',
-  CONNECTED: 'Connected',
+  NOT_ANSWERED: 'Not Answered',
   INTERESTED: 'Interested',
   NOT_INTERESTED: 'Not Interested',
   CALLBACK_REQUIRED: 'Callback Required',
   INVALID_NUMBER: 'Invalid Number',
   CONVERTED: 'Converted',
 };
+
+// Non-enumerable alias for legacy fallback
+Object.defineProperty(LEAD_STATUS, 'CONNECTED', {
+  value: 'Connected',
+  writable: false,
+  enumerable: false,
+  configurable: true,
+});
 
 export const LEAD_STATUS_CONFIG = {
   [LEAD_STATUS.NEW]: {
@@ -23,7 +31,15 @@ export const LEAD_STATUS_CONFIG = {
     badge: 'bg-blue-500',
     description: 'Fresh lead not contacted yet',
   },
-  [LEAD_STATUS.CONNECTED]: {
+  [LEAD_STATUS.NOT_ANSWERED]: {
+    label: 'Not Answered',
+    bg: 'bg-amber-50',
+    text: 'text-amber-700',
+    border: 'border-amber-200',
+    badge: 'bg-amber-500',
+    description: 'Call placed but not answered / ringing',
+  },
+  Connected: {
     label: 'Connected',
     bg: 'bg-sky-50',
     text: 'text-sky-700',

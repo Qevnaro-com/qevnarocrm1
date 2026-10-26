@@ -13,7 +13,8 @@ router.get('/overview', async (req, res) => {
     const converted = await Lead.countDocuments({ status: 'Converted' });
     const interested = await Lead.countDocuments({ status: 'Interested' });
     const callbackRequired = await Lead.countDocuments({ status: 'Callback Required' });
-    const connected = await Lead.countDocuments({ status: 'Connected' });
+    const notAnswered = await Lead.countDocuments({ status: 'Not Answered' });
+    const connected = await Lead.countDocuments({ status: { $in: ['Connected', 'Not Answered'] } });
 
     const callers = await User.find({ role: 'Caller', status: 'Active' }).select('-password');
 
@@ -43,6 +44,7 @@ router.get('/overview', async (req, res) => {
         converted,
         interested,
         callbackRequired,
+        notAnswered,
         connected,
         conversionRate: totalLeads > 0 ? ((converted / totalLeads) * 100).toFixed(1) : 0,
       },

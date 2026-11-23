@@ -23,6 +23,7 @@ import {
   Laptop,
   Palette,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
 
 export const AdminDashboardView = ({ onOpenCsvModal, onOpenPunchModal }) => {

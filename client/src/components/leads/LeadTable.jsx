@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLeads } from '../../context/LeadContext';
 import { useAuth } from '../../context/AuthContext';
 import { LEAD_STATUS, LEAD_STATUS_CONFIG, ROLES } from '../../types/constants';
+import ClearLeadsModal from './ClearLeadsModal';
 import {
   Search,
   Filter,
@@ -30,7 +31,7 @@ const getCleanWhatsAppPhone = (phone) => {
 };
 
 export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetails }) => {
-  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead } = useLeads();
+  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead, clearAllLeads } = useLeads();
   const { isAdmin, currentUser } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -39,6 +40,7 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkCallerId, setBulkCallerId] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   // Filter leads
   const filteredLeads = accessibleLeads.filter((lead) => {
@@ -97,6 +99,17 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleClearAll = async () => {
+    if (!window.confirm(`Clear all ${leads.length} leads? This action cannot be undone.`)) return;
+
+    const result = await clearAllLeads();
+    if (result.success) {
+      setSelectedIds([]);
+    } else {
+      window.alert(result.message || 'Failed to clear leads');
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-3 sm:space-y-4 p-3.5 sm:p-5">
       {/* Top Controls: Search, Filters, and Primary CTA */}
@@ -152,6 +165,15 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
         <div className="flex items-center gap-2">
           {isAdmin && (
             <>
+              <button
+                onClick={() => setIsClearModalOpen(true)}
+                disabled={leads.length === 0}
+                className="flex-1 sm:flex-initial justify-center px-3.5 py-2 text-xs font-semibold rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5"
+                title="Clear leads (Preserves Interested leads)"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear All</span>
+              </button>
               <button
                 onClick={onOpenCsvModal}
                 className="flex-1 sm:flex-initial justify-center px-3.5 py-2 text-xs font-semibold rounded-xl border border-brand-accent/40 text-brand-accent hover:bg-blue-50 transition-colors flex items-center gap-1.5"
@@ -375,10 +397,14 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        {isAdmin && (
+                        {(isAdmin || currentUser?.role === ROLES.CALLER || currentUser?.role === 'Caller' || currentUser?.role === 'Employee') && (
                           <button
-                            onClick={() => deleteLead(lead._id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            onClick={() => {
+                              if (window.confirm(`Delete lead "${lead.name || lead.phone}"? This action cannot be undone.`)) {
+                                deleteLead(lead._id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors border border-rose-100"
                             title="Delete Lead"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -399,6 +425,15 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
           </tbody>
         </table>
       </div>
+
+      {/* Clear All Leads Confirmation Modal */}
+      <ClearLeadsModal
+        isOpen={isClearModalOpen}
+        onClose={() => {
+          setIsClearModalOpen(false);
+          setSelectedIds([]);
+        }}
+      />
     </div>
   );
 };

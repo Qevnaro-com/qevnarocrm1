@@ -27,6 +27,7 @@ import {
   MessageCircle,
   X,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 
 const getCleanWhatsAppPhone = (phone) => {
@@ -60,7 +61,7 @@ const WHATSAPP_TEMPLATES = [
 ];
 
 export const TelecallingScreen = () => {
-  const { accessibleLeads, updateLeadStatus, addLeadNote } = useLeads();
+  const { accessibleLeads, updateLeadStatus, addLeadNote, deleteLead } = useLeads();
   const { currentUser } = useAuth();
 
   // Active queue index
@@ -105,6 +106,7 @@ export const TelecallingScreen = () => {
   const handleSaveInteraction = async (e) => {
     e?.preventDefault();
     setStatusError('');
+    setStatusSuccessMessage('');
 
     if (!activeLead) return;
 
@@ -114,16 +116,38 @@ export const TelecallingScreen = () => {
       return;
     }
 
-    await updateLeadStatus(
+    const res = await updateLeadStatus(
       activeLead._id,
       selectedStatus,
       noteText,
       selectedStatus === LEAD_STATUS.CALLBACK_REQUIRED ? callbackDateTime : null
     );
 
-    setStatusSuccessMessage('Interaction logged successfully!');
+    if (!res || !res.success) {
+      setStatusError(res?.message || 'Failed to save interaction to database! Please verify connection.');
+      return;
+    }
+
+    setStatusSuccessMessage('Interaction logged & saved successfully!');
     setTimeout(() => setStatusSuccessMessage(''), 2500);
     setNoteText('');
+  };
+
+  // Delete current lead (for invalid/junk numbers)
+  const handleDeleteCurrentLead = async () => {
+    if (!activeLead) return;
+    if (!window.confirm(`Delete lead "${activeLead.name || activeLead.phone}"? This action cannot be undone.`)) return;
+
+    const res = await deleteLead(activeLead._id);
+    if (res?.success) {
+      setStatusSuccessMessage('Lead deleted successfully.');
+      setTimeout(() => setStatusSuccessMessage(''), 2000);
+      if (currentIndex >= accessibleLeads.length - 1 && currentIndex > 0) {
+        setCurrentIndex((prev) => prev - 1);
+      }
+    } else {
+      setStatusError(res?.message || 'Failed to delete lead from server.');
+    }
   };
 
   // Next & Previous Lead Navigation
@@ -236,8 +260,18 @@ export const TelecallingScreen = () => {
                 )}
               </div>
 
-              {/* Prev / Next controls */}
+              {/* Prev / Next controls and Delete Lead */}
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDeleteCurrentLead}
+                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1 transition-all"
+                  title="Delete this invalid / unwanted lead"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span className="hidden sm:inline">Delete Lead</span>
+                </button>
+                <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block" />
                 <button
                   onClick={handlePrev}
                   disabled={currentIndex === 0}

@@ -84,6 +84,11 @@ const leadSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isStarred: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     history: [historySchema],
   },
   {

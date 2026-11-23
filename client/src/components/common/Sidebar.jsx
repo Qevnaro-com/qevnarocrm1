@@ -16,6 +16,7 @@ import {
   Headphones,
   Upload,
   UserPlus,
+  UserCheck,
   LogOut,
   X
 } from 'lucide-react';
@@ -29,6 +30,10 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
     (l) => l.status === 'New' || l.status === 'Callback Required'
   ).length;
 
+  const followupsCount = accessibleLeads.filter(
+    (l) => l.isStarred || l.status === 'Interested' || l.status === 'Callback Required' || Boolean(l.callbackDate)
+  ).length;
+
   const navItems = [
     {
       name: isAdmin ? 'Admin Console' : isCaller ? 'Caller Station' : 'IT Workspace',
@@ -37,12 +42,20 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
       roles: [ROLES.SUPER_ADMIN, ROLES.CALLER, ROLES.EMPLOYEE],
     },
     {
+      name: 'Client Follow-up Space',
+      to: '/followups',
+      icon: UserCheck,
+      roles: [ROLES.SUPER_ADMIN, ROLES.CALLER, ROLES.EMPLOYEE],
+      badge: followupsCount > 0 ? `${followupsCount} Clients` : null,
+      highlight: true,
+    },
+    {
       name: 'Telecalling Screen',
       to: '/calling',
       icon: PhoneCall,
       roles: [ROLES.SUPER_ADMIN, ROLES.CALLER],
       badge: isCaller && pendingCallsCount > 0 ? `${pendingCallsCount} Due` : null,
-      highlight: true,
+      highlight: false,
     },
     {
       name: isAdmin ? 'Leads Management' : 'My Assigned Leads',

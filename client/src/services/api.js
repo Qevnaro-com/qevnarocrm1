@@ -1,4 +1,15 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const getApiBase = () => {
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  if (typeof window !== 'undefined' && window.location) {
+    const { hostname, protocol } = window.location;
+    if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+      return `${protocol}//${hostname}:5000/api`;
+    }
+  }
+  return 'http://localhost:5000/api';
+};
+
+export const API_BASE = getApiBase();
 
 const getHeaders = (isMultipart = false) => {
   const headers = {};
@@ -164,6 +175,22 @@ export const leadAPI = {
   deleteLead: async (id) => {
     const res = await fetch(`${API_BASE}/leads/${id}`, {
       method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  clearAllLeads: async () => {
+    const res = await fetch(`${API_BASE}/leads/clear-all`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  toggleStar: async (id) => {
+    const res = await fetch(`${API_BASE}/leads/${id}/star`, {
+      method: 'PATCH',
       headers: getHeaders(),
     });
     return handleResponse(res);

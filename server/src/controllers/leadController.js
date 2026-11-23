@@ -69,9 +69,26 @@ export const updateLeadStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
-    // Callers can only update their own leads
-    if (req.user.role === 'Caller' && String(lead.assignedTo) !== String(req.user._id)) {
-      return res.status(403).json({ success: false, message: 'Not authorized to modify this lead' });
+    // Callers can update their own leads, or unassigned leads (which auto-assigns to them)
+    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
+      const isAssigned =
+        !lead.assignedTo ||
+        lead.assignedToName === 'Unassigned' ||
+        String(lead.assignedTo) === String(req.user._id) ||
+        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
+
+      if (!isAssigned) {
+        return res.status(403).json({
+          success: false,
+          message: `This lead is assigned to ${lead.assignedToName || 'another caller'}. You cannot modify it.`,
+        });
+      }
+
+      // If unassigned or assigned only by name, link to current user
+      if (!lead.assignedTo || String(lead.assignedTo) !== String(req.user._id)) {
+        lead.assignedTo = req.user._id;
+        lead.assignedToName = req.user.name;
+      }
     }
 
     if (status === 'Callback Required' && !callbackDate) {
@@ -421,6 +438,26 @@ export const addLeadNote = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
+    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
+      const isAssigned =
+        !lead.assignedTo ||
+        lead.assignedToName === 'Unassigned' ||
+        String(lead.assignedTo) === String(req.user._id) ||
+        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
+
+      if (!isAssigned) {
+        return res.status(403).json({
+          success: false,
+          message: `This lead is assigned to ${lead.assignedToName || 'another caller'}.`,
+        });
+      }
+
+      if (!lead.assignedTo || String(lead.assignedTo) !== String(req.user._id)) {
+        lead.assignedTo = req.user._id;
+        lead.assignedToName = req.user.name;
+      }
+    }
+
     lead.notes = note.trim();
     lead.history.unshift({
       callerName: req.user.name,
@@ -442,13 +479,70 @@ export const addLeadNote = async (req, res) => {
 // @route   DELETE /api/leads/:id
 export const deleteLead = async (req, res) => {
   try {
-    const lead = await Lead.findByIdAndDelete(req.params.id);
+    const lead = await Lead.findById(req.params.id);
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
+
+    // Callers and Employees can delete their assigned leads or unassigned leads
+    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
+      const isAssigned =
+        !lead.assignedTo ||
+        lead.assignedToName === 'Unassigned' ||
+        String(lead.assignedTo) === String(req.user._id) ||
+        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
+
+      if (!isAssigned) {
+        return res.status(403).json({
+          success: false,
+          message: `Not authorized to delete lead assigned to ${lead.assignedToName || 'another caller'}`,
+        });
+      }
+    }
+
+    await Lead.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: 'Lead deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 };
 
+// @desc    Clear all leads EXCEPT Interested leads
+// @route   DELETE /api/leads/clear-all
+export const clearAllLeads = async (req, res) => {
+  try {
+    // Delete all leads except those with status 'Interested' (case-insensitive)
+    const result = await Lead.deleteMany({
+      status: { $not: /^interested$/i },
+    });
+
+    const preservedCount = await Lead.countDocuments({
+      status: { $regex: /^interested$/i },
+    });
+
+    res.status(200).json({
+      success: true,
+      count: result.deletedCount,
+      preservedCount,
+      message: `Successfully cleared ${result.deletedCount} lead${result.deletedCount === 1 ? '' : 's'}. Preserved ${preservedCount} interested lead${preservedCount === 1 ? '' : 's'}.`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Toggle star / pin on a client lead for personal space
+// @route   PATCH /api/leads/:id/star
+export const toggleStarLead = async (req, res) => {
+  try {
+    const lead = await Lead.findById(req.params.id);
+    if (!lead) {
+      return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
+    lead.isStarred = !lead.isStarred;
+    await lead.save();
+    res.status(200).json({ success: true, lead, isStarred: lead.isStarred });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

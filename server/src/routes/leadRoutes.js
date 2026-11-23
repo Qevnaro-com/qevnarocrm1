@@ -9,6 +9,8 @@ import {
   autoDistributeLeads,
   uploadCsvLeads,
   deleteLead,
+  clearAllLeads,
+  toggleStarLead,
 } from '../controllers/leadController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -21,10 +23,11 @@ router.get('/', getLeads);
 router.post('/', createLead);
 router.patch('/:id/status', updateLeadStatus);
 router.patch('/:id/note', addLeadNote);
-router.delete('/:id', authorize('Super Admin'), deleteLead);
+router.patch('/:id/star', toggleStarLead);
 router.post('/assign', authorize('Super Admin'), assignLeads);
 router.post('/auto-distribute', authorize('Super Admin'), autoDistributeLeads);
 router.post('/upload-csv', authorize('Super Admin'), upload.single('file'), uploadCsvLeads);
+router.delete('/clear-all', authorize('Super Admin'), clearAllLeads);
+router.delete('/:id', authorize('Super Admin', 'Caller', 'Employee'), deleteLead);
 
 export default router;
-

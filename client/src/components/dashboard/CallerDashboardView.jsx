@@ -19,7 +19,8 @@ import {
   Sparkles,
   Zap,
   Building2,
-  Tag
+  Tag,
+  UserCheck,
 } from 'lucide-react';
 
 export const CallerDashboardView = ({ onOpenPunchModal }) => {
@@ -104,6 +105,14 @@ export const CallerDashboardView = ({ onOpenPunchModal }) => {
               <PhoneCall className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce" />
               <span>Launch Calling Deck</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </Link>
+
+            <Link
+              to="/followups"
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 hover:text-white border border-amber-400/30 flex items-center gap-1.5 transition-all"
+            >
+              <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
+              <span>Client Follow-up Space ({myInterested.length + myCallbacks.length})</span>
             </Link>
 
             <Link

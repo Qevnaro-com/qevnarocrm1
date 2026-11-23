@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLeads } from '../../context/LeadContext';
 import { useAttendance } from '../../context/AttendanceContext';
 import { LEAD_STATUS, LEAD_STATUS_CONFIG, ROLES } from '../../types/constants';
 import { Link } from 'react-router-dom';
+import ClearLeadsModal from '../leads/ClearLeadsModal';
 import {
   Users,
   PhoneCall,
@@ -20,13 +21,15 @@ import {
   FileSpreadsheet,
   Headphones,
   Laptop,
-  Palette
+  Palette,
+  Trash2,
 } from 'lucide-react';
 
 export const AdminDashboardView = ({ onOpenCsvModal, onOpenPunchModal }) => {
   const { currentUser, users = [] } = useAuth();
   const { leads = [] } = useLeads();
   const { records = [], liveDuration, hasPunchedIn } = useAttendance();
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   // Metrics calculation
   const safeLeads = Array.isArray(leads) ? leads : [];
@@ -112,6 +115,23 @@ export const AdminDashboardView = ({ onOpenCsvModal, onOpenPunchModal }) => {
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Attendance</span>
             </Link>
+
+            <Link
+              to="/followups"
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 hover:text-white border border-amber-400/30 flex items-center gap-1.5 transition-all"
+            >
+              <UserCheck className="w-3.5 h-3.5 text-amber-300" />
+              <span>Follow-up Space</span>
+            </Link>
+
+            <button
+              onClick={() => setIsClearModalOpen(true)}
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl font-bold text-xs bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 hover:text-white border border-rose-400/30 flex items-center gap-1.5 transition-all active:scale-95"
+              title="Clear all leads except Interested leads"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-300" />
+              <span>Clear Leads</span>
+            </button>
           </div>
         </div>
       </div>
@@ -127,9 +147,21 @@ export const AdminDashboardView = ({ onOpenCsvModal, onOpenPunchModal }) => {
             </div>
           </div>
           <div className="mt-2 sm:mt-3">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900">{totalLeads}</p>
+            <div className="flex items-baseline justify-between">
+              <p className="text-xl sm:text-2xl lg:text-3xl font-black text-slate-900">{totalLeads}</p>
+              {totalLeads > 0 && (
+                <button
+                  onClick={() => setIsClearModalOpen(true)}
+                  className="text-[10px] font-bold text-rose-500 hover:text-rose-700 hover:underline flex items-center gap-1 transition-colors"
+                  title="Clear all leads except Interested"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
             <p className="text-[10px] sm:text-xs text-blue-600 font-semibold mt-0.5">
-              {newLeadsCount} fresh leads
+              {newLeadsCount} fresh &bull; <span className="text-emerald-600">{interestedCount} interested</span>
             </p>
           </div>
         </div>
@@ -341,6 +373,12 @@ export const AdminDashboardView = ({ onOpenCsvModal, onOpenPunchModal }) => {
           </div>
         </div>
       </div>
+
+      {/* Clear Leads Modal */}
+      <ClearLeadsModal
+        isOpen={isClearModalOpen}
+        onClose={() => setIsClearModalOpen(false)}
+      />
     </div>
   );
 };

@@ -35,6 +35,30 @@ export const LeadProvider = ({ children }) => {
     fetchLeads();
   }, [fetchLeads]);
 
+  // Real-time multi-device sync: refresh on focus and light periodic background poll
+  useEffect(() => {
+    const handleSync = () => {
+      if (currentUser) {
+        fetchLeads();
+      }
+    };
+
+    window.addEventListener('focus', handleSync);
+    window.addEventListener('visibilitychange', handleSync);
+
+    const interval = setInterval(() => {
+      if (currentUser && document.visibilityState === 'visible') {
+        fetchLeads();
+      }
+    }, 12000);
+
+    return () => {
+      window.removeEventListener('focus', handleSync);
+      window.removeEventListener('visibilitychange', handleSync);
+      clearInterval(interval);
+    };
+  }, [currentUser, fetchLeads]);
+
   // Active callers for distribution
   const callers = users.filter(
     (u) =>
@@ -50,14 +74,16 @@ export const LeadProvider = ({ children }) => {
           String(lead.assignedTo) === String(currentUser?._id) ||
           (currentUser?.name &&
             lead.assignedToName &&
-            lead.assignedToName.toLowerCase() === currentUser.name.toLowerCase())
+            lead.assignedToName.toLowerCase() === currentUser.name.toLowerCase()) ||
+          (!lead.assignedTo || lead.assignedToName === 'Unassigned')
       );
 
   // Update lead status with activity timeline history & sync to backend
   const updateLeadStatus = async (leadId, newStatus, note = '', callbackDate = null) => {
-    // Optimistic UI update
-    setLeads((prevLeads) =>
-      prevLeads.map((lead) => {
+    let previousLeads = [];
+    setLeads((prevLeads) => {
+      previousLeads = prevLeads;
+      return prevLeads.map((lead) => {
         if (lead._id !== leadId) return lead;
 
         const historyEntry = {
@@ -80,8 +106,8 @@ export const LeadProvider = ({ children }) => {
             : lead.notes,
           history: [historyEntry, ...(lead.history || [])],
         };
-      })
-    );
+      });
+    });
 
     // Sync to MongoDB backend
     try {
@@ -90,9 +116,11 @@ export const LeadProvider = ({ children }) => {
         setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
         return { success: true, lead: res.lead };
       }
-      return { success: false, message: res.message };
+      if (previousLeads.length) setLeads(previousLeads);
+      return { success: false, message: res.message || 'Server failed to save lead status' };
     } catch (err) {
       console.warn('Backend updateLeadStatus warning:', err.message);
+      if (previousLeads.length) setLeads(previousLeads);
       return { success: false, message: err.message };
     }
   };
@@ -200,6 +228,52 @@ export const LeadProvider = ({ children }) => {
     }
   };
 
+  // Clear non-interested leads from the CRM (preserves Interested leads)
+  const clearAllLeads = async () => {
+    try {
+      const res = await leadAPI.clearAllLeads();
+      if (res.success) {
+        // Optimistically retain only Interested leads in local state
+        setLeads((prev) =>
+          prev.filter((l) => l.status && l.status.toLowerCase() === 'interested')
+        );
+        // Sync with backend database
+        await fetchLeads();
+        return {
+          success: true,
+          count: res.count,
+          preservedCount: res.preservedCount,
+          message: res.message,
+        };
+      }
+      return { success: false, message: res.message || 'Failed to clear leads' };
+    } catch (err) {
+      console.warn('Backend clearAllLeads error:', err.message);
+      return { success: false, message: err.message };
+    }
+  };
+
+  // Toggle star / pin on client lead for personal space
+  const toggleStarLead = async (leadId) => {
+    setLeads((prev) =>
+      prev.map((l) => (l._id === leadId ? { ...l, isStarred: !l.isStarred } : l))
+    );
+    try {
+      const res = await leadAPI.toggleStar(leadId);
+      if (res.success && res.lead) {
+        setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
+        return { success: true, isStarred: res.isStarred };
+      }
+      return { success: false };
+    } catch (err) {
+      console.warn('Backend toggleStar error:', err.message);
+      setLeads((prev) =>
+        prev.map((l) => (l._id === leadId ? { ...l, isStarred: !l.isStarred } : l))
+      );
+      return { success: false, message: err.message };
+    }
+  };
+
   return (
     <LeadContext.Provider
       value={{
@@ -218,6 +292,8 @@ export const LeadProvider = ({ children }) => {
         importLeads,
         addLead,
         deleteLead,
+        clearAllLeads,
+        toggleStarLead,
       }}
     >
       {children}

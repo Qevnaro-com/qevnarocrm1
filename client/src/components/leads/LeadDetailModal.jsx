@@ -15,12 +15,13 @@ import {
   Send,
   Calendar,
   Sparkles,
-  UserCheck
+  UserCheck,
+  Trash2,
 } from 'lucide-react';
 
 export const LeadDetailModal = ({ lead, isOpen, onClose }) => {
-  const { updateLeadStatus, addLeadNote, assignLead, callers } = useLeads();
-  const { isAdmin } = useAuth();
+  const { updateLeadStatus, addLeadNote, assignLead, callers, deleteLead } = useLeads();
+  const { isAdmin, currentUser } = useAuth();
 
   const [copied, setCopied] = useState(false);
   const [note, setNote] = useState('');
@@ -43,10 +44,24 @@ export const LeadDetailModal = ({ lead, isOpen, onClose }) => {
       setErrorMsg('Please select a callback reminder date and time!');
       return;
     }
-    await updateLeadStatus(lead._id, newStatus, note, newStatus === LEAD_STATUS.CALLBACK_REQUIRED ? callbackDateTime : null);
+    const res = await updateLeadStatus(lead._id, newStatus, note, newStatus === LEAD_STATUS.CALLBACK_REQUIRED ? callbackDateTime : null);
+    if (!res || !res.success) {
+      setErrorMsg(res?.message || 'Failed to save changes to database!');
+      return;
+    }
     setNote('');
     setErrorMsg('');
     onClose();
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete lead "${lead.name || lead.phone}"? This action cannot be undone.`)) return;
+    const res = await deleteLead(lead._id);
+    if (res?.success) {
+      onClose();
+    } else {
+      setErrorMsg(res?.message || 'Failed to delete lead from server.');
+    }
   };
 
   const statusConfig = LEAD_STATUS_CONFIG[lead.status] || LEAD_STATUS_CONFIG[LEAD_STATUS.NEW];
@@ -200,7 +215,17 @@ export const LeadDetailModal = ({ lead, isOpen, onClose }) => {
 
             {errorMsg && <p className="text-xs text-rose-600 font-semibold">{errorMsg}</p>}
 
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="px-3 py-2 text-xs font-bold rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center gap-1.5 transition-colors"
+                title="Delete this lead"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <span>Delete Lead</span>
+              </button>
+
               <button
                 type="submit"
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-brand-navy hover:bg-brand-navy-light text-white shadow-sm flex items-center gap-1.5"

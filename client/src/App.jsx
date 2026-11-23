@@ -15,7 +15,8 @@ import {
   Users,
   CalendarCheck2,
   CheckSquare,
-  Menu
+  Menu,
+  UserCheck,
 } from 'lucide-react';
 
 // Pages
@@ -27,6 +28,7 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import TasksPage from './pages/TasksPage';
 import TeamManagementPage from './pages/TeamManagementPage';
 import LoginPage from './pages/LoginPage';
+import FollowupsPage from './pages/FollowupsPage';
 import { ROLES } from './types/constants';
 
 // Main Layout component containing Sidebar, Navbar & Modals
@@ -74,6 +76,10 @@ const MainLayout = () => {
               element={(isAdmin || isCaller) ? <CallingScreenPage /> : <Navigate to="/" replace />}
             />
             <Route
+              path="/followups"
+              element={<FollowupsPage />}
+            />
+            <Route
               path="/leads"
               element={
                 (isAdmin || isCaller) ? (
@@ -117,6 +123,20 @@ const MainLayout = () => {
           <LayoutDashboard className="w-4 h-4 mb-0.5" />
           <span>Home</span>
         </NavLink>
+
+        {(isAdmin || isCaller) && (
+          <NavLink
+            to="/followups"
+            className={({ isActive }) =>
+              `flex flex-col items-center py-1 px-3 rounded-xl text-[10px] font-semibold transition-all ${
+                isActive ? 'text-brand-accent' : 'text-slate-400 hover:text-white'
+              }`
+            }
+          >
+            <UserCheck className="w-4 h-4 mb-0.5" />
+            <span>Follow-ups</span>
+          </NavLink>
+        )}
 
         {(isAdmin || isCaller) && (
           <NavLink

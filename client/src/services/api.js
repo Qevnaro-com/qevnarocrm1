@@ -118,11 +118,11 @@ export const leadAPI = {
     return handleResponse(res);
   },
 
-  updateStatus: async (id, status, note = '', callbackDate = null) => {
+  updateStatus: async (id, status, note = '', callbackDate = null, meta = {}) => {
     const res = await fetch(`${API_BASE}/leads/${id}/status`, {
       method: 'PATCH',
       headers: getHeaders(),
-      body: JSON.stringify({ status, note, callbackDate }),
+      body: JSON.stringify({ status, note, callbackDate, ...meta }),
     });
     return handleResponse(res);
   },
@@ -132,6 +132,33 @@ export const leadAPI = {
       method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify({ note }),
+    });
+    return handleResponse(res);
+  },
+
+  logWhatsApp: async (id, message, templateTitle = 'WhatsApp Message') => {
+    const res = await fetch(`${API_BASE}/leads/${id}/whatsapp`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ message, templateTitle }),
+    });
+    return handleResponse(res);
+  },
+
+  createProposal: async (id, proposalData) => {
+    const res = await fetch(`${API_BASE}/leads/${id}/proposal`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(proposalData),
+    });
+    return handleResponse(res);
+  },
+
+  updateDealValue: async (id, dealValue) => {
+    const res = await fetch(`${API_BASE}/leads/${id}/deal`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+      body: JSON.stringify({ dealValue }),
     });
     return handleResponse(res);
   },
@@ -284,10 +311,44 @@ export const analyticsAPI = {
   },
 };
 
+export const notificationAPI = {
+  getNotifications: async () => {
+    const res = await fetch(`${API_BASE}/notifications`, {
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  markRead: async (id) => {
+    const res = await fetch(`${API_BASE}/notifications/${id}/read`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  markAllRead: async () => {
+    const res = await fetch(`${API_BASE}/notifications/read-all`, {
+      method: 'PATCH',
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+
+  dismiss: async (id) => {
+    const res = await fetch(`${API_BASE}/notifications/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return handleResponse(res);
+  },
+};
+
 export default {
   auth: authAPI,
   leads: leadAPI,
   attendance: attendanceAPI,
   tasks: taskAPI,
   analytics: analyticsAPI,
+  notifications: notificationAPI,
 };

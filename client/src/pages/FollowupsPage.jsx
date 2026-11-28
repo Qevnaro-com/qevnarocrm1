@@ -38,6 +38,7 @@ export const FollowupsPage = () => {
       const isHotOrFollowup =
         l.isStarred ||
         l.status === LEAD_STATUS.INTERESTED ||
+        l.status === LEAD_STATUS.PROPOSAL_SENT ||
         l.status === LEAD_STATUS.CALLBACK_REQUIRED ||
         l.status === LEAD_STATUS.CONVERTED ||
         (l.status === 'Connected' && (l.notes || l.history?.length > 0)) ||

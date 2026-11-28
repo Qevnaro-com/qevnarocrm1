@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LeadProvider } from './context/LeadContext';
 import { AttendanceProvider } from './context/AttendanceContext';
 import { TaskProvider } from './context/TaskContext';
+import { NotificationProvider } from './context/NotificationContext';
 import Sidebar from './components/common/Sidebar';
 import Navbar from './components/common/Navbar';
 import CsvUploadModal from './components/leads/CsvUploadModal';
@@ -29,6 +30,8 @@ import TasksPage from './pages/TasksPage';
 import TeamManagementPage from './pages/TeamManagementPage';
 import LoginPage from './pages/LoginPage';
 import FollowupsPage from './pages/FollowupsPage';
+import LeadHistoryPage from './pages/LeadHistoryPage';
+import PipelinePage from './pages/PipelinePage';
 import { ROLES } from './types/constants';
 
 // Main Layout component containing Sidebar, Navbar & Modals
@@ -74,6 +77,14 @@ const MainLayout = () => {
             <Route
               path="/calling"
               element={(isAdmin || isCaller) ? <CallingScreenPage /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/history"
+              element={(isAdmin || isCaller) ? <LeadHistoryPage /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/pipeline"
+              element={(isAdmin || isCaller) ? <PipelinePage /> : <Navigate to="/" replace />}
             />
             <Route
               path="/followups"
@@ -219,16 +230,18 @@ export const App = () => {
   return (
     <AuthProvider>
       <LeadProvider>
-        <AttendanceProvider>
-          <TaskProvider>
-            <Router>
-              <Routes>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/*" element={<MainLayout />} />
-              </Routes>
-            </Router>
-          </TaskProvider>
-        </AttendanceProvider>
+        <NotificationProvider>
+          <AttendanceProvider>
+            <TaskProvider>
+              <Router>
+                <Routes>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/*" element={<MainLayout />} />
+                </Routes>
+              </Router>
+            </TaskProvider>
+          </AttendanceProvider>
+        </NotificationProvider>
       </LeadProvider>
     </AuthProvider>
   );

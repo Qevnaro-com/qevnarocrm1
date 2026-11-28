@@ -79,7 +79,7 @@ export const LeadProvider = ({ children }) => {
       );
 
   // Update lead status with activity timeline history & sync to backend
-  const updateLeadStatus = async (leadId, newStatus, note = '', callbackDate = null) => {
+  const updateLeadStatus = async (leadId, newStatus, note = '', callbackDate = null, meta = {}) => {
     let previousLeads = [];
     setLeads((prevLeads) => {
       previousLeads = prevLeads;
@@ -88,6 +88,8 @@ export const LeadProvider = ({ children }) => {
 
         const historyEntry = {
           _id: `h_${Date.now()}`,
+          type: meta.type || 'call',
+          channel: meta.channel || 'Phone',
           callerName: currentUser ? currentUser.name : 'Telecaller',
           callerId: currentUser ? currentUser._id : null,
           fromStatus: lead.status,
@@ -99,6 +101,10 @@ export const LeadProvider = ({ children }) => {
         return {
           ...lead,
           status: newStatus,
+          dealValue:
+            meta.dealValue !== undefined && meta.dealValue !== null && meta.dealValue !== ''
+              ? Math.max(0, Number(meta.dealValue) || 0)
+              : lead.dealValue,
           callbackDate: newStatus === LEAD_STATUS.CALLBACK_REQUIRED ? callbackDate : null,
           lastContactedAt: new Date().toISOString(),
           notes: note.trim()
@@ -111,7 +117,7 @@ export const LeadProvider = ({ children }) => {
 
     // Sync to MongoDB backend
     try {
-      const res = await leadAPI.updateStatus(leadId, newStatus, note, callbackDate);
+      const res = await leadAPI.updateStatus(leadId, newStatus, note, callbackDate, meta);
       if (res.success && res.lead) {
         setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
         return { success: true, lead: res.lead };
@@ -138,6 +144,81 @@ export const LeadProvider = ({ children }) => {
       return { success: false, message: res.message };
     } catch (err) {
       console.warn('Backend addLeadNote error:', err.message);
+      return { success: false, message: err.message };
+    }
+  };
+
+  // Log WhatsApp message in lead history
+  const logWhatsAppMessage = async (leadId, message, templateTitle = 'WhatsApp Message') => {
+    if (!message || !message.trim()) return { success: false, message: 'Message is empty' };
+
+    const optimisticEntry = {
+      _id: `wa_${Date.now()}`,
+      type: 'whatsapp',
+      channel: 'WhatsApp',
+      callerName: currentUser ? currentUser.name : 'Telecaller',
+      callerId: currentUser ? currentUser._id : null,
+      note: message.trim(),
+      whatsappMessage: message.trim(),
+      templateTitle,
+      timestamp: new Date().toISOString(),
+    };
+
+    setLeads((prev) =>
+      prev.map((l) =>
+        l._id === leadId
+          ? {
+              ...l,
+              lastContactedAt: new Date().toISOString(),
+              history: [optimisticEntry, ...(l.history || [])],
+            }
+          : l
+      )
+    );
+
+    try {
+      const res = await leadAPI.logWhatsApp(leadId, message.trim(), templateTitle);
+      if (res.success && res.lead) {
+        setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
+        return { success: true, lead: res.lead };
+      }
+      return { success: false, message: res.message };
+    } catch (err) {
+      console.warn('Backend logWhatsAppMessage error:', err.message);
+      return { success: false, message: err.message };
+    }
+  };
+
+  // Create & save IT Proposal / Quotation on a lead
+  const createProposal = async (leadId, proposalData) => {
+    try {
+      const res = await leadAPI.createProposal(leadId, proposalData);
+      if (res.success && res.lead) {
+        setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
+        return { success: true, lead: res.lead, proposal: res.proposal };
+      }
+      return { success: false, message: res.message || 'Failed to save proposal' };
+    } catch (err) {
+      console.warn('Backend createProposal error:', err.message);
+      return { success: false, message: err.message };
+    }
+  };
+
+  // Update deal value (INR) on a lead
+  const updateDealValue = async (leadId, dealValue) => {
+    const cleanVal = Math.max(0, Number(dealValue) || 0);
+    setLeads((prev) =>
+      prev.map((l) => (l._id === leadId ? { ...l, dealValue: cleanVal } : l))
+    );
+    try {
+      const res = await leadAPI.updateDealValue(leadId, cleanVal);
+      if (res.success && res.lead) {
+        setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
+        return { success: true, lead: res.lead };
+      }
+      return { success: false, message: res.message };
+    } catch (err) {
+      console.warn('Backend updateDealValue error:', err.message);
       return { success: false, message: err.message };
     }
   };
@@ -286,6 +367,9 @@ export const LeadProvider = ({ children }) => {
         fetchLeads,
         updateLeadStatus,
         addLeadNote,
+        logWhatsAppMessage,
+        createProposal,
+        updateDealValue,
         assignLead,
         bulkAssignLeads,
         autoDistributeLeads,

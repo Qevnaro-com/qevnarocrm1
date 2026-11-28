@@ -31,7 +31,7 @@ const getCleanWhatsAppPhone = (phone) => {
 };
 
 export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetails }) => {
-  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead, clearAllLeads } = useLeads();
+  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead, clearAllLeads, logWhatsAppMessage } = useLeads();
   const { isAdmin, currentUser } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -383,6 +383,13 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() =>
+                              logWhatsAppMessage(
+                                lead._id,
+                                `Hello ${lead.name}, this is ${currentUser?.name || 'Qevnaro Team'} from Qevnaro IT Solutions regarding your inquiry for ${lead.service || 'our IT services'}. Can we connect for a quick call?`,
+                                'Quick Directory WhatsApp'
+                              )
+                            }
                             className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors border border-emerald-100"
                             title="Open WhatsApp Chat"
                           >

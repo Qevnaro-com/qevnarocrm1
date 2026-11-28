@@ -31,7 +31,7 @@ const getCleanWhatsAppPhone = (phone) => {
 };
 
 export const ClientFollowupCard = ({ lead, onViewDetails }) => {
-  const { updateLeadStatus, addLeadNote, deleteLead, toggleStarLead } = useLeads();
+  const { updateLeadStatus, addLeadNote, logWhatsAppMessage, deleteLead, toggleStarLead } = useLeads();
   const { currentUser } = useAuth();
 
   const [copied, setCopied] = useState(false);
@@ -134,9 +134,8 @@ export const ClientFollowupCard = ({ lead, onViewDetails }) => {
   const statusCfg = LEAD_STATUS_CONFIG[lead.status] || LEAD_STATUS_CONFIG[LEAD_STATUS.NEW];
 
   // WhatsApp follow-up link
-  const whatsAppMessage = encodeURIComponent(
-    `Hello ${lead.name || 'Sir/Madam'}, this is ${currentUser?.name || 'Qevnaro Team'} following up regarding your requirement for ${lead.service || 'our IT solutions'}. Are you available for a quick discussion?`
-  );
+  const plainWhatsAppText = `Hello ${lead.name || 'Sir/Madam'}, this is ${currentUser?.name || 'Qevnaro Team'} following up regarding your requirement for ${lead.service || 'our IT solutions'}. Are you available for a quick discussion?`;
+  const whatsAppMessage = encodeURIComponent(plainWhatsAppText);
 
   return (
     <div className={`bg-white rounded-2xl border transition-all duration-200 shadow-xs hover:shadow-md flex flex-col justify-between overflow-hidden relative ${
@@ -251,6 +250,7 @@ export const ClientFollowupCard = ({ lead, onViewDetails }) => {
               href={`https://wa.me/${getCleanWhatsAppPhone(lead.phone)}?text=${whatsAppMessage}`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => logWhatsAppMessage(lead._id, plainWhatsAppText, 'Follow-up Space WhatsApp')}
               className="p-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 transition-colors"
               title="Open WhatsApp chat"
             >

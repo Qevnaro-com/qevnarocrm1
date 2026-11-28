@@ -8,6 +8,7 @@ export const LEAD_STATUS = {
   NEW: 'New',
   NOT_ANSWERED: 'Not Answered',
   INTERESTED: 'Interested',
+  PROPOSAL_SENT: 'Proposal Sent',
   NOT_INTERESTED: 'Not Interested',
   CALLBACK_REQUIRED: 'Callback Required',
   INVALID_NUMBER: 'Invalid Number',
@@ -54,6 +55,14 @@ export const LEAD_STATUS_CONFIG = {
     border: 'border-emerald-200',
     badge: 'bg-emerald-500',
     description: 'Expressed strong interest in IT services',
+  },
+  [LEAD_STATUS.PROPOSAL_SENT]: {
+    label: 'Proposal Sent',
+    bg: 'bg-indigo-50',
+    text: 'text-indigo-700',
+    border: 'border-indigo-200',
+    badge: 'bg-indigo-600',
+    description: 'Quotation / estimate shared with client',
   },
   [LEAD_STATUS.CALLBACK_REQUIRED]: {
     label: 'Callback Required',
@@ -180,4 +189,62 @@ export const IT_SERVICES = [
   'Cloud Infrastructure & DevOps Setup (AWS / Docker)',
   'API Integration & Business Automation',
   'Website Redesign & Monthly IT AMC Support',
+];
+
+// Quick Proposal / Quotation Presets for IT Services
+export const IT_PROPOSAL_PRESETS = [
+  {
+    id: 'website',
+    packageTitle: 'Custom Business Website (React / Next.js)',
+    service: 'Custom Web Development (React / Next.js)',
+    timeline: '10-12 Business Days',
+    items: [
+      { title: 'UI/UX Design & Responsive Pages', description: 'Modern mobile-first Figma layout (up to 7 pages)', amount: 12000 },
+      { title: 'Frontend & Lead Capture Integration', description: 'React/Next.js build, WhatsApp CTA & contact forms', amount: 15000 },
+      { title: 'Basic On-Page SEO & Speed Setup', description: 'Meta tags, sitemap, SSL & deployment', amount: 5000 },
+    ],
+  },
+  {
+    id: 'app',
+    packageTitle: 'Mobile App Development (Android & iOS MVP)',
+    service: 'Mobile App Development (Android & iOS)',
+    timeline: '4-5 Weeks',
+    items: [
+      { title: 'App UI/UX Wireframes & Prototype', description: 'Complete clickable app screens in Figma', amount: 18000 },
+      { title: 'Cross-Platform App Engineering', description: 'Flutter / React Native build for Android & iOS', amount: 42000 },
+      { title: 'Backend API & Admin Panel', description: 'Node.js APIs, auth, push notifications & deployment', amount: 25000 },
+    ],
+  },
+  {
+    id: 'uiux',
+    packageTitle: 'UI/UX Design & Figma Prototype Sprint',
+    service: 'UI/UX Design (Figma Prototypes & Wireframes)',
+    timeline: '7-10 Business Days',
+    items: [
+      { title: 'User Flow & Wireframing', description: 'Information architecture & core user journeys', amount: 8000 },
+      { title: 'High-Fidelity Figma Screens', description: 'Up to 15 responsive screens + design system', amount: 16000 },
+      { title: 'Interactive Prototype & Dev Handoff', description: 'Clickable prototype & component tokens', amount: 6000 },
+    ],
+  },
+  {
+    id: 'branding',
+    packageTitle: 'Graphic Design, Brand Identity & Social Kit',
+    service: 'Graphic Design & Brand Identity (Logo, Social Posts, Ads)',
+    timeline: '5-7 Business Days',
+    items: [
+      { title: 'Logo & Brand Identity Guidelines', description: '3 concepts, typography, color palette & vector files', amount: 8000 },
+      { title: 'Social Media & Performance Ad Creatives', description: '12 high-converting posts/banners + source files', amount: 9000 },
+    ],
+  },
+  {
+    id: 'ecommerce',
+    packageTitle: 'E-Commerce Storefront & Payment Gateway',
+    service: 'E-Commerce Development (Shopify / Custom MERN)',
+    timeline: '2-3 Weeks',
+    items: [
+      { title: 'Storefront UI & Catalog Setup', description: 'Categories, filters, cart & mobile checkout UX', amount: 20000 },
+      { title: 'Razorpay / UPI & Shipping Integration', description: 'Live payment gateway, order emails & invoice flow', amount: 12000 },
+      { title: 'Admin Inventory Dashboard', description: 'Product management, coupons & order tracking', amount: 13000 },
+    ],
+  },
 ];

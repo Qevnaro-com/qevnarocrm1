@@ -60,6 +60,8 @@ export const login = async (req, res) => {
         designation: user.designation || 'IT Specialist',
         phone: user.phone || '',
         status: user.status || 'Active',
+        dailyCallTarget: user.dailyCallTarget || 20,
+        dailyConversionTarget: user.dailyConversionTarget ?? 2,
       },
     });
   } catch (err) {
@@ -144,7 +146,7 @@ export const getAllUsers = async (req, res) => {
 // @route   PUT /api/auth/users/:id
 export const updateUser = async (req, res) => {
   try {
-    const { name, email, role, department, designation, phone, status, avatar } = req.body;
+    const { name, email, role, department, designation, phone, status, avatar, dailyCallTarget, dailyConversionTarget } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -158,6 +160,8 @@ export const updateUser = async (req, res) => {
     if (phone) user.phone = phone;
     if (status) user.status = status;
     if (avatar) user.avatar = avatar;
+    if (dailyCallTarget !== undefined) user.dailyCallTarget = Number(dailyCallTarget) || 20;
+    if (dailyConversionTarget !== undefined) user.dailyConversionTarget = Number(dailyConversionTarget) || 0;
 
     await user.save();
 
@@ -174,6 +178,8 @@ export const updateUser = async (req, res) => {
         phone: user.phone,
         status: user.status,
         avatar: user.avatar,
+        dailyCallTarget: user.dailyCallTarget,
+        dailyConversionTarget: user.dailyConversionTarget,
       },
     });
   } catch (err) {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLeads } from '../../context/LeadContext';
 import { useAttendance } from '../../context/AttendanceContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { LEAD_STATUS, LEAD_STATUS_CONFIG } from '../../types/constants';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -21,12 +22,14 @@ import {
   Building2,
   Tag,
   UserCheck,
+  Target,
 } from 'lucide-react';
 
 export const CallerDashboardView = ({ onOpenPunchModal }) => {
   const { currentUser } = useAuth();
   const { accessibleLeads = [], currentLeadIndex, setCurrentLeadIndex } = useLeads();
   const { hasPunchedIn, hasPunchedOut, isOnLeave, liveDuration } = useAttendance();
+  const { targetProgress } = useNotifications();
   const navigate = useNavigate();
 
   const [copiedPhone, setCopiedPhone] = useState(null);
@@ -127,7 +130,42 @@ export const CallerDashboardView = ({ onOpenPunchModal }) => {
       </div>
 
       {/* Caller KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        {/* Daily Target Progress Card */}
+        <div className="col-span-2 lg:col-span-1 bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">Daily Target</span>
+            <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-blue-50 text-brand-accent flex items-center justify-center">
+              <Target className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </div>
+          </div>
+          <div className="mt-2 sm:mt-3 space-y-1.5">
+            <p className="text-xl sm:text-2xl font-black text-brand-navy">
+              {targetProgress?.callsToday || 0}
+              <span className="text-sm font-bold text-slate-400"> / {targetProgress?.dailyCallTarget || 20}</span>
+            </p>
+            <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-brand-accent transition-all duration-500"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(((targetProgress?.callsToday || 0) / (targetProgress?.dailyCallTarget || 20)) * 100)
+                  )}%`,
+                }}
+              />
+            </div>
+            <p className="text-[10px] sm:text-xs text-slate-500 font-semibold">
+              {(targetProgress?.overdueFollowupsCount || 0) > 0 ? (
+                <span className="text-rose-600 font-bold">
+                  {targetProgress.overdueFollowupsCount} missed follow-up(s)
+                </span>
+              ) : (
+                'Calls & WhatsApp logged today'
+              )}
+            </p>
+          </div>
+        </div>
         {/* Total Assigned */}
         <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">

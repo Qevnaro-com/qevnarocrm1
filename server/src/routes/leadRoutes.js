@@ -5,6 +5,9 @@ import {
   createLead,
   updateLeadStatus,
   addLeadNote,
+  logWhatsAppMessage,
+  createLeadProposal,
+  updateLeadDealValue,
   assignLeads,
   autoDistributeLeads,
   uploadCsvLeads,
@@ -23,6 +26,9 @@ router.get('/', getLeads);
 router.post('/', createLead);
 router.patch('/:id/status', updateLeadStatus);
 router.patch('/:id/note', addLeadNote);
+router.post('/:id/whatsapp', logWhatsAppMessage);
+router.post('/:id/proposal', createLeadProposal);
+router.patch('/:id/deal', updateLeadDealValue);
 router.patch('/:id/star', toggleStarLead);
 router.post('/assign', authorize('Super Admin'), assignLeads);
 router.post('/auto-distribute', authorize('Super Admin'), autoDistributeLeads);

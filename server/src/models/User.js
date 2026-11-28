@@ -49,6 +49,16 @@ const userSchema = new mongoose.Schema(
       enum: ['Active', 'Inactive'],
       default: 'Active',
     },
+    dailyCallTarget: {
+      type: Number,
+      default: 20,
+      min: 1,
+    },
+    dailyConversionTarget: {
+      type: Number,
+      default: 2,
+      min: 0,
+    },
   },
   {
     timestamps: true,

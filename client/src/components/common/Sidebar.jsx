@@ -18,7 +18,9 @@ import {
   UserPlus,
   UserCheck,
   LogOut,
-  X
+  X,
+  History,
+  Kanban,
 } from 'lucide-react';
 
 export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
@@ -56,6 +58,18 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
       roles: [ROLES.SUPER_ADMIN, ROLES.CALLER],
       badge: isCaller && pendingCallsCount > 0 ? `${pendingCallsCount} Due` : null,
       highlight: false,
+    },
+    {
+      name: 'Lead History',
+      to: '/history',
+      icon: History,
+      roles: [ROLES.SUPER_ADMIN, ROLES.CALLER],
+    },
+    {
+      name: 'Revenue Pipeline',
+      to: '/pipeline',
+      icon: Kanban,
+      roles: [ROLES.SUPER_ADMIN, ROLES.CALLER],
     },
     {
       name: isAdmin ? 'Leads Management' : 'My Assigned Leads',

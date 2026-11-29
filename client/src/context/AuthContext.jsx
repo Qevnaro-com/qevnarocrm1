@@ -5,19 +5,10 @@ import { authAPI } from '../services/api';
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  // Purge any legacy localStorage CRM keys on initialization
-  try {
-    localStorage.removeItem('qevnaro_leads');
-    localStorage.removeItem('qevnaro_attendance');
-    localStorage.removeItem('qevnaro_users');
-    localStorage.removeItem('qevnaro_tasks');
-    localStorage.removeItem('qevnaro_current_user');
-  } catch (e) {}
-
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [token, setToken] = useState(() => {
-    return localStorage.getItem('qevnaro_jwt') || sessionStorage.getItem('qevnaro_jwt') || null;
+    return sessionStorage.getItem('qevnaro_jwt') || localStorage.getItem('qevnaro_jwt') || null;
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -27,14 +18,13 @@ export const AuthProvider = ({ children }) => {
       const res = await authAPI.getUsers();
       if (res.success && Array.isArray(res.users)) {
         setUsers(res.users);
-        if (currentUser) {
+        setCurrentUser((prev) => {
+          if (!prev) return prev;
           const updatedSelf = res.users.find(
-            (u) => u._id === currentUser._id || u.email === currentUser.email
+            (u) => u._id === prev._id || u.email === prev.email
           );
-          if (updatedSelf) {
-            setCurrentUser(updatedSelf);
-          }
-        }
+          return updatedSelf || prev;
+        });
       }
     } catch (err) {
       console.warn('Dynamic users sync error:', err.message);
@@ -44,14 +34,13 @@ export const AuthProvider = ({ children }) => {
   // Verify active JWT session with backend on initial load / refresh
   useEffect(() => {
     const verifySession = async () => {
-      const savedToken = localStorage.getItem('qevnaro_jwt') || sessionStorage.getItem('qevnaro_jwt');
+      const savedToken = sessionStorage.getItem('qevnaro_jwt') || localStorage.getItem('qevnaro_jwt');
       if (savedToken) {
         try {
           const res = await authAPI.getMe();
           if (res.success && res.user) {
             setCurrentUser(res.user);
             setToken(savedToken);
-            // Fetch active team users
             const usersRes = await authAPI.getUsers();
             if (usersRes.success && Array.isArray(usersRes.users)) {
               setUsers(usersRes.users);
@@ -70,40 +59,8 @@ export const AuthProvider = ({ children }) => {
     verifySession();
   }, []);
 
-  // Quick switch user / role for testing and demo previews
-  const switchUser = async (userId) => {
-    const target = users.find((u) => u._id === userId);
-    if (!target) return;
-
-    const rolePasswords = {
-      'admin@qevnaro.com': 'adminpassword123',
-      'rajesh@qevnaro.com': 'callerpassword123',
-      'priya@qevnaro.com': 'priyapassword123',
-      'aman@qevnaro.com': 'amanpassword123',
-      'neha@qevnaro.com': 'nehapassword123',
-    };
-    const defaultPass = rolePasswords[target.email] || target.password || 'qevnaro123';
-
-    try {
-      const res = await authAPI.login(target.email, defaultPass);
-      if (res.success && res.token) {
-        setToken(res.token);
-        setCurrentUser(res.user);
-        localStorage.setItem('qevnaro_jwt', res.token);
-        sessionStorage.setItem('qevnaro_jwt', res.token);
-        fetchUsers();
-        return;
-      }
-    } catch (e) {
-      console.warn('Switch user login error:', e.message);
-    }
-
-    // Direct state switch if API login had mismatch
-    setCurrentUser(target);
-  };
-
   // Login handler connected 100% to backend MongoDB Atlas API
-  const login = async (email, password) => {
+  const login = async (email, password, rememberMe = true) => {
     if (!email || !password) {
       return { success: false, message: 'Please enter both email and password.' };
     }
@@ -114,8 +71,12 @@ export const AuthProvider = ({ children }) => {
       if (res.success && res.token && res.user) {
         setToken(res.token);
         setCurrentUser(res.user);
-        localStorage.setItem('qevnaro_jwt', res.token);
         sessionStorage.setItem('qevnaro_jwt', res.token);
+        if (rememberMe) {
+          localStorage.setItem('qevnaro_jwt', res.token);
+        } else {
+          localStorage.removeItem('qevnaro_jwt');
+        }
         setIsLoading(false);
 
         // Fetch team members dynamically
@@ -146,12 +107,6 @@ export const AuthProvider = ({ children }) => {
     try {
       localStorage.removeItem('qevnaro_jwt');
       sessionStorage.removeItem('qevnaro_jwt');
-      sessionStorage.clear();
-      localStorage.removeItem('qevnaro_leads');
-      localStorage.removeItem('qevnaro_attendance');
-      localStorage.removeItem('qevnaro_users');
-      localStorage.removeItem('qevnaro_tasks');
-      localStorage.removeItem('qevnaro_current_user');
     } catch (e) {}
   };
 
@@ -178,16 +133,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authAPI.updatePassword(userId, newPassword);
       if (res.success) {
-        setUsers((prev) =>
-          prev.map((u) => {
-            if (u._id !== userId) return u;
-            return { ...u, password: newPassword.trim() };
-          })
-        );
-        if (currentUser?._id === userId) {
-          setCurrentUser((prev) => ({ ...prev, password: newPassword.trim() }));
-        }
-        return { success: true, message: 'Password updated successfully in MongoDB Atlas!' };
+        return { success: true, message: 'Password updated successfully!' };
       }
       return { success: false, message: res.message || 'Failed to update password' };
     } catch (err) {
@@ -263,7 +209,6 @@ export const AuthProvider = ({ children }) => {
         isCaller,
         isEmployee,
         isLoading,
-        switchUser,
         login,
         logout,
         addEmployee,

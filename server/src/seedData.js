@@ -2,9 +2,6 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import dns from 'dns';
 import User from './models/User.js';
-import Lead from './models/Lead.js';
-import Task from './models/Task.js';
-import Attendance from './models/Attendance.js';
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -86,11 +83,10 @@ export const runSeed = async () => {
       },
     ];
 
-    const userMap = {};
     for (const u of usersData) {
       let existing = await User.findOne({ email: u.email });
       if (!existing) {
-        existing = await User.create(u);
+        await User.create(u);
         console.log(`[Seed] Created user: ${u.name} (${u.email})`);
       } else {
         existing.role = u.role;
@@ -103,7 +99,6 @@ export const runSeed = async () => {
         await existing.save();
         console.log(`[Seed] Updated user: ${u.name} (${u.email})`);
       }
-      userMap[u.email] = existing;
     }
     console.log('[Seed] Database initialization complete!');
   } catch (error) {

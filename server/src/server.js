@@ -23,7 +23,6 @@ import notificationRoutes from './routes/notificationRoutes.js';
 
 // Models for seed check
 import User from './models/User.js';
-import Lead from './models/Lead.js';
 import { runSeed } from './seedData.js';
 
 dotenv.config();

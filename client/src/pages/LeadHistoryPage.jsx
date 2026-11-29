@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLeads } from '../context/LeadContext';
-import { useAuth } from '../context/AuthContext';
 import { LEAD_STATUS, LEAD_STATUS_CONFIG } from '../types/constants';
 import UnifiedLeadHistory, { classifyHistoryEvent } from '../components/leads/UnifiedLeadHistory';
 import {
@@ -10,7 +9,6 @@ import {
   Phone,
   PhoneCall,
   MessageCircle,
-  StickyNote,
   Building,
   MapPin,
   Copy,
@@ -22,7 +20,6 @@ import {
 
 export const LeadHistoryPage = () => {
   const { accessibleLeads = [], setCurrentLeadIndex } = useLeads();
-  const { isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 

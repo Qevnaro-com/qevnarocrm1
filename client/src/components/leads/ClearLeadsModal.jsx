@@ -6,9 +6,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   CheckCircle2,
-  Users,
   Loader2,
-  Sparkles,
 } from 'lucide-react';
 
 export const ClearLeadsModal = ({ isOpen, onClose }) => {

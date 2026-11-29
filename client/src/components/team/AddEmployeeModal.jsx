@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Code2,
-  Palette,
   Laptop
 } from 'lucide-react';
 
@@ -42,6 +41,11 @@ export const AddEmployeeModal = ({ isOpen, onClose, onEmployeeAdded }) => {
 
     if (!formData.name.trim() || !formData.email.trim()) {
       setErrorMsg('Full Name and Corporate Email are required.');
+      return;
+    }
+
+    if (formData.password && formData.password.trim().length > 0 && formData.password.trim().length < 6) {
+      setErrorMsg('Password must be at least 6 characters long (or leave blank for default).');
       return;
     }
 
@@ -277,7 +281,7 @@ export const AddEmployeeModal = ({ isOpen, onClose, onEmployeeAdded }) => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 text-xs font-bold rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand flex items-center gap-1.5 transition-all transform active:scale-98"
+              className="px-5 py-2.5 text-xs font-bold rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand flex items-center gap-1.5 transition-all transform active:scale-95"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Add IT Specialist</span>

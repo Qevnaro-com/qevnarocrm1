@@ -32,7 +32,6 @@ import LoginPage from './pages/LoginPage';
 import FollowupsPage from './pages/FollowupsPage';
 import LeadHistoryPage from './pages/LeadHistoryPage';
 import PipelinePage from './pages/PipelinePage';
-import { ROLES } from './types/constants';
 
 // Main Layout component containing Sidebar, Navbar & Modals
 const MainLayout = () => {
@@ -63,7 +62,7 @@ const MainLayout = () => {
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
         />
 
-        <main className="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-8 pb-24 lg:pb-8">
+        <main className="flex-1 overflow-y-auto overscroll-y-contain p-3 sm:p-4 lg:p-8 pb-24 lg:pb-8">
           <Routes>
             <Route
               path="/"

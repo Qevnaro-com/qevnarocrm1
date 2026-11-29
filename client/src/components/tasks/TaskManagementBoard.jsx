@@ -1,35 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTasks } from '../../context/TaskContext';
 import {
-  CheckSquare,
   Plus,
-  Clock,
-  AlertCircle,
-  CheckCircle2,
   Calendar,
   User,
-  Filter,
   Check,
   Trash2,
   Link2,
   ExternalLink,
+  RotateCcw,
 } from 'lucide-react';
 
 export const TaskManagementBoard = () => {
   const { currentUser, users, isAdmin } = useAuth();
-  const { accessibleTasks, createTask, toggleTaskStatus } = useTasks();
+  const { accessibleTasks, createTask, toggleTaskStatus, deleteTask } = useTasks();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [filterStatus, setFilterStatus] = useState('ALL');
+
+  const todayIST = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
   const [newTask, setNewTask] = useState({
     title: '',
     priority: 'Medium',
     assignedTo: currentUser?._id || '',
-    dueDate: new Date().toISOString().slice(0, 10),
+    dueDate: todayIST,
     deliverableUrl: '',
   });
+
+  useEffect(() => {
+    if (currentUser?._id && !newTask.assignedTo) {
+      setNewTask((prev) => ({ ...prev, assignedTo: currentUser._id }));
+    }
+  }, [currentUser?._id, newTask.assignedTo]);
+
+  const handleDeleteTask = async (task) => {
+    if (!window.confirm(`Delete task "${task.title}"?`)) return;
+    await deleteTask(task._id);
+  };
 
   const handleAddTask = async (e) => {
     e.preventDefault();
@@ -119,17 +128,27 @@ export const TaskManagementBoard = () => {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-xs font-bold text-slate-800 leading-snug">{task.title}</h4>
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                        task.priority === 'Urgent'
-                          ? 'bg-rose-100 text-rose-700'
-                          : task.priority === 'High'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-blue-100 text-blue-700'
-                      }`}
-                    >
-                      {task.priority}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                          task.priority === 'Urgent'
+                            ? 'bg-rose-100 text-rose-700'
+                            : task.priority === 'High'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTask(task)}
+                        className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete task"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {task.deliverableUrl && (
@@ -190,17 +209,27 @@ export const TaskManagementBoard = () => {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="text-xs font-bold text-slate-800 leading-snug">{task.title}</h4>
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                        task.priority === 'Urgent'
-                          ? 'bg-rose-100 text-rose-700'
-                          : task.priority === 'High'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-blue-100 text-blue-700'
-                      }`}
-                    >
-                      {task.priority}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                          task.priority === 'Urgent'
+                            ? 'bg-rose-100 text-rose-700'
+                            : task.priority === 'High'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-blue-100 text-blue-700'
+                        }`}
+                      >
+                        {task.priority}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTask(task)}
+                        className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete task"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {task.deliverableUrl && (
@@ -264,9 +293,19 @@ export const TaskManagementBoard = () => {
                     <h4 className="text-xs font-bold text-slate-600 line-through leading-snug">
                       {task.title}
                     </h4>
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">
-                      Done
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                        Done
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTask(task)}
+                        className="p-1 rounded text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        title="Delete task"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {task.deliverableUrl && (
@@ -287,6 +326,14 @@ export const TaskManagementBoard = () => {
                     <span>{task.assignedToName}</span>
                     <span>{task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'Today'}</span>
                   </div>
+
+                  <button
+                    onClick={() => toggleTaskStatus(task._id)}
+                    className="w-full mt-2 py-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reopen Task</span>
+                  </button>
                 </div>
               ))}
           </div>
@@ -353,20 +400,22 @@ export const TaskManagementBoard = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Assignee</label>
-                <select
-                  value={newTask.assignedTo}
-                  onChange={(e) => setNewTask({ ...newTask, assignedTo: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border rounded-xl"
-                >
-                  {users.map((u) => (
-                    <option key={u._id} value={u._id}>
-                      {u.name} ({u.role})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {isAdmin && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Assignee</label>
+                  <select
+                    value={newTask.assignedTo}
+                    onChange={(e) => setNewTask({ ...newTask, assignedTo: e.target.value })}
+                    className="w-full px-3 py-2 text-xs border rounded-xl"
+                  >
+                    {users.map((u) => (
+                      <option key={u._id} value={u._id}>
+                        {u.name} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

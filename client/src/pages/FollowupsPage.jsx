@@ -8,18 +8,13 @@ import { Link } from 'react-router-dom';
 import {
   UserCheck,
   Search,
-  Filter,
   Calendar,
   Clock,
-  Sparkles,
   Star,
   Users,
   Flame,
   PhoneCall,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  Plus,
 } from 'lucide-react';
 
 export const FollowupsPage = () => {

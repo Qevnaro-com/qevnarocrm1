@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { ROLES, LEAD_STATUS } from '../types/constants';
 import { leadAPI } from '../services/api';
@@ -10,15 +10,18 @@ export const LeadProvider = ({ children }) => {
 
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [currentLeadIndex, setCurrentLeadIndex] = useState(0);
+  const [currentLeadIndex, setCurrentLeadIndexState] = useState(0);
+  const activeLeadIdRef = useRef(null);
+  const lastFetchRef = useRef(0);
 
   // Sync leads dynamically from backend MongoDB API
-  const fetchLeads = useCallback(async () => {
+  const fetchLeads = useCallback(async ({ silent = false } = {}) => {
     if (!currentUser) {
       setLeads([]);
       return;
     }
-    setLoading(true);
+    lastFetchRef.current = Date.now();
+    if (!silent) setLoading(true);
     try {
       const res = await leadAPI.getLeads();
       if (res.success && Array.isArray(res.leads)) {
@@ -27,7 +30,7 @@ export const LeadProvider = ({ children }) => {
     } catch (err) {
       console.warn('Backend fetch leads error:', err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [currentUser]);
 
@@ -38,8 +41,12 @@ export const LeadProvider = ({ children }) => {
   // Real-time multi-device sync: refresh on focus and light periodic background poll
   useEffect(() => {
     const handleSync = () => {
-      if (currentUser) {
-        fetchLeads();
+      if (
+        currentUser &&
+        document.visibilityState === 'visible' &&
+        Date.now() - lastFetchRef.current > 2000
+      ) {
+        fetchLeads({ silent: true });
       }
     };
 
@@ -48,7 +55,7 @@ export const LeadProvider = ({ children }) => {
 
     const interval = setInterval(() => {
       if (currentUser && document.visibilityState === 'visible') {
-        fetchLeads();
+        fetchLeads({ silent: true });
       }
     }, 12000);
 
@@ -67,16 +74,53 @@ export const LeadProvider = ({ children }) => {
   );
 
   // Leads accessible to current user
-  const accessibleLeads = isAdmin
-    ? leads
-    : leads.filter(
-        (lead) =>
-          String(lead.assignedTo) === String(currentUser?._id) ||
-          (currentUser?.name &&
-            lead.assignedToName &&
-            lead.assignedToName.toLowerCase() === currentUser.name.toLowerCase()) ||
-          (!lead.assignedTo || lead.assignedToName === 'Unassigned')
+  const accessibleLeads = useMemo(
+    () =>
+      isAdmin
+        ? leads
+        : leads.filter(
+            (lead) =>
+              String(lead.assignedTo) === String(currentUser?._id) ||
+              (currentUser?.name &&
+                lead.assignedToName &&
+                lead.assignedToName.toLowerCase() === currentUser.name.toLowerCase()) ||
+              !lead.assignedTo ||
+              lead.assignedToName === 'Unassigned'
+          ),
+    [isAdmin, leads, currentUser?._id, currentUser?.name]
+  );
+
+  const setCurrentLeadIndex = useCallback(
+    (indexOrUpdater) => {
+      setCurrentLeadIndexState((prev) => {
+        const nextIdx =
+          typeof indexOrUpdater === 'function' ? indexOrUpdater(prev) : indexOrUpdater;
+        activeLeadIdRef.current = accessibleLeads[nextIdx]?._id || null;
+        return nextIdx;
+      });
+    },
+    [accessibleLeads]
+  );
+
+  // Keep active lead pinned when background polling reorders leads
+  useEffect(() => {
+    if (accessibleLeads.length === 0) {
+      activeLeadIdRef.current = null;
+      return;
+    }
+    if (activeLeadIdRef.current) {
+      const foundIdx = accessibleLeads.findIndex(
+        (l) => String(l._id) === String(activeLeadIdRef.current)
       );
+      if (foundIdx !== -1) {
+        if (foundIdx !== currentLeadIndex) {
+          setCurrentLeadIndexState(foundIdx);
+        }
+        return;
+      }
+    }
+    activeLeadIdRef.current = accessibleLeads[Math.min(currentLeadIndex, accessibleLeads.length - 1)]?._id || null;
+  }, [accessibleLeads]);
 
   // Update lead status with activity timeline history & sync to backend
   const updateLeadStatus = async (leadId, newStatus, note = '', callbackDate = null, meta = {}) => {
@@ -107,9 +151,7 @@ export const LeadProvider = ({ children }) => {
               : lead.dealValue,
           callbackDate: newStatus === LEAD_STATUS.CALLBACK_REQUIRED ? callbackDate : null,
           lastContactedAt: new Date().toISOString(),
-          notes: note.trim()
-            ? `${note.trim()} (Updated: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
-            : lead.notes,
+          notes: note.trim() ? note.trim() : lead.notes,
           history: [historyEntry, ...(lead.history || [])],
         };
       });
@@ -164,8 +206,10 @@ export const LeadProvider = ({ children }) => {
       timestamp: new Date().toISOString(),
     };
 
-    setLeads((prev) =>
-      prev.map((l) =>
+    let previousLeads = [];
+    setLeads((prev) => {
+      previousLeads = prev;
+      return prev.map((l) =>
         l._id === leadId
           ? {
               ...l,
@@ -173,8 +217,8 @@ export const LeadProvider = ({ children }) => {
               history: [optimisticEntry, ...(l.history || [])],
             }
           : l
-      )
-    );
+      );
+    });
 
     try {
       const res = await leadAPI.logWhatsApp(leadId, message.trim(), templateTitle);
@@ -182,9 +226,11 @@ export const LeadProvider = ({ children }) => {
         setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
         return { success: true, lead: res.lead };
       }
+      if (previousLeads.length) setLeads(previousLeads);
       return { success: false, message: res.message };
     } catch (err) {
       console.warn('Backend logWhatsAppMessage error:', err.message);
+      if (previousLeads.length) setLeads(previousLeads);
       return { success: false, message: err.message };
     }
   };
@@ -207,18 +253,22 @@ export const LeadProvider = ({ children }) => {
   // Update deal value (INR) on a lead
   const updateDealValue = async (leadId, dealValue) => {
     const cleanVal = Math.max(0, Number(dealValue) || 0);
-    setLeads((prev) =>
-      prev.map((l) => (l._id === leadId ? { ...l, dealValue: cleanVal } : l))
-    );
+    let previousLeads = [];
+    setLeads((prev) => {
+      previousLeads = prev;
+      return prev.map((l) => (l._id === leadId ? { ...l, dealValue: cleanVal } : l));
+    });
     try {
       const res = await leadAPI.updateDealValue(leadId, cleanVal);
       if (res.success && res.lead) {
         setLeads((prev) => prev.map((l) => (l._id === leadId ? res.lead : l)));
         return { success: true, lead: res.lead };
       }
+      if (previousLeads.length) setLeads(previousLeads);
       return { success: false, message: res.message };
     } catch (err) {
       console.warn('Backend updateDealValue error:', err.message);
+      if (previousLeads.length) setLeads(previousLeads);
       return { success: false, message: err.message };
     }
   };
@@ -288,12 +338,12 @@ export const LeadProvider = ({ children }) => {
       const res = await leadAPI.createLead(leadData);
       if (res.success && res.lead) {
         setLeads((prev) => [res.lead, ...prev]);
-        return res.lead;
+        return { success: true, lead: res.lead };
       }
-      return null;
+      return { success: false, message: res.message || 'Failed to create lead' };
     } catch (err) {
       console.warn('Backend addLead error:', err.message);
-      return null;
+      return { success: false, message: err.message || 'Failed to create lead' };
     }
   };
 

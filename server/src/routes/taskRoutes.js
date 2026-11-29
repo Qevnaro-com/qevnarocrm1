@@ -24,6 +24,9 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { title, priority, assignedTo, assignedToName, dueDate, deliverableUrl } = req.body;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Task title is required' });
+    }
     let targetAssigneeId = assignedTo || req.user._id;
     let targetAssigneeName = assignedToName;
     if (!targetAssigneeName && targetAssigneeId) {
@@ -34,7 +37,7 @@ router.post('/', async (req, res) => {
       targetAssigneeName = req.user.name;
     }
     const task = await Task.create({
-      title,
+      title: title.trim(),
       priority: priority || 'Medium',
       assignedTo: targetAssigneeId,
       assignedToName: targetAssigneeName,
@@ -50,7 +53,27 @@ router.post('/', async (req, res) => {
 // Update task status
 router.patch('/:id', async (req, res) => {
   try {
-    const task = await Task.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const existing = await Task.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Task not found' });
+    }
+
+    const isOwner =
+      String(existing.assignedTo) === String(req.user._id) ||
+      (req.user.name && existing.assignedToName?.toLowerCase() === req.user.name.toLowerCase());
+    if (req.user.role !== 'Super Admin' && !isOwner) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this task' });
+    }
+
+    const allowedFields = ['title', 'priority', 'status', 'assignedTo', 'assignedToName', 'dueDate', 'deliverableUrl'];
+    const updates = {};
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    });
+
+    const task = await Task.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     res.status(200).json({ success: true, task });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -60,6 +83,18 @@ router.patch('/:id', async (req, res) => {
 // Delete task
 router.delete('/:id', async (req, res) => {
   try {
+    const existing = await Task.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Task not found' });
+    }
+
+    const isOwner =
+      String(existing.assignedTo) === String(req.user._id) ||
+      (req.user.name && existing.assignedToName?.toLowerCase() === req.user.name.toLowerCase());
+    if (req.user.role !== 'Super Admin' && !isOwner) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this task' });
+    }
+
     await Task.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: 'Task deleted successfully' });
   } catch (err) {

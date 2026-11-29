@@ -1,24 +1,17 @@
 import React from 'react';
 import { useLeads } from '../../context/LeadContext';
-import { useAuth } from '../../context/AuthContext';
 import { useAttendance } from '../../context/AttendanceContext';
 import { LEAD_STATUS } from '../../types/constants';
 import {
   PhoneCall,
-  TrendingUp,
-  CheckCircle2,
   Clock,
   Users,
-  Target,
   Award,
   BarChart3,
-  Percent,
-  CalendarCheck2
 } from 'lucide-react';
 
 export const AnalyticsDashboard = () => {
   const { leads, callers } = useLeads();
-  const { users } = useAuth();
   const { getTodayTeamStats } = useAttendance();
 
   const teamStats = getTodayTeamStats();
@@ -27,8 +20,9 @@ export const AnalyticsDashboard = () => {
   const totalLeads = leads.length;
   const convertedLeads = leads.filter((l) => l.status === LEAD_STATUS.CONVERTED).length;
   const interestedLeads = leads.filter((l) => l.status === LEAD_STATUS.INTERESTED).length;
+  const proposalSentLeads = leads.filter((l) => l.status === LEAD_STATUS.PROPOSAL_SENT).length;
   const callbackLeads = leads.filter((l) => l.status === LEAD_STATUS.CALLBACK_REQUIRED).length;
-  const notAnsweredLeads = leads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED || l.status === 'Connected').length;
+  const notAnsweredLeads = leads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED).length;
   const invalidLeads = leads.filter((l) => l.status === LEAD_STATUS.INVALID_NUMBER).length;
   const notInterestedLeads = leads.filter((l) => l.status === LEAD_STATUS.NOT_INTERESTED).length;
   const newLeads = leads.filter((l) => l.status === LEAD_STATUS.NEW).length;
@@ -41,12 +35,20 @@ export const AnalyticsDashboard = () => {
 
   // Metrics per caller
   const callerMetrics = callers.map((caller) => {
-    const callerLeads = leads.filter((l) => l.assignedTo === caller._id);
+    const callerLeads = leads.filter((l) => {
+      const assignedId =
+        typeof l.assignedTo === 'object' && l.assignedTo?._id
+          ? String(l.assignedTo._id)
+          : l.assignedTo
+          ? String(l.assignedTo)
+          : null;
+      return assignedId === String(caller._id) || (!assignedId && l.assignedToName === caller.name);
+    });
     const totalAssigned = callerLeads.length;
     const closed = callerLeads.filter((l) => l.status === LEAD_STATUS.CONVERTED).length;
     const interested = callerLeads.filter((l) => l.status === LEAD_STATUS.INTERESTED).length;
     const callbacks = callerLeads.filter((l) => l.status === LEAD_STATUS.CALLBACK_REQUIRED).length;
-    const notAnswered = callerLeads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED || l.status === 'Connected').length;
+    const notAnswered = callerLeads.filter((l) => l.status === LEAD_STATUS.NOT_ANSWERED).length;
     const dials = callerLeads.reduce((acc, l) => acc + (l.history?.length || 0), 0);
     const callerConversionRate = totalAssigned > 0 ? ((closed / totalAssigned) * 100).toFixed(1) : '0';
 
@@ -86,7 +88,7 @@ export const AnalyticsDashboard = () => {
             <p className="text-lg font-black text-emerald-400">
               {teamStats.totalEmployees > 0
                 ? `${Math.round((teamStats.punchedInCount / teamStats.totalEmployees) * 100)}%`
-                : '100%'}
+                : '0%'}
             </p>
           </div>
         </div>
@@ -219,15 +221,15 @@ export const AnalyticsDashboard = () => {
               { label: 'Total Leads In System', count: totalLeads, color: 'bg-brand-navy', pct: 100 },
               {
                 label: 'Engaged / Contacted',
-                count: notAnsweredLeads + interestedLeads + callbackLeads + convertedLeads,
+                count: totalLeads - newLeads,
                 color: 'bg-sky-500',
-                pct: totalLeads ? Math.round(((notAnsweredLeads + interestedLeads + callbackLeads + convertedLeads) / totalLeads) * 100) : 0,
+                pct: totalLeads ? Math.round(((totalLeads - newLeads) / totalLeads) * 100) : 0,
               },
               {
-                label: 'High Interest & In Pipeline',
-                count: interestedLeads,
+                label: 'High Interest & Proposal Sent',
+                count: interestedLeads + proposalSentLeads,
                 color: 'bg-emerald-500',
-                pct: totalLeads ? Math.round((interestedLeads / totalLeads) * 100) : 0,
+                pct: totalLeads ? Math.round(((interestedLeads + proposalSentLeads) / totalLeads) * 100) : 0,
               },
               {
                 label: 'Converted Accounts',
@@ -265,6 +267,10 @@ export const AnalyticsDashboard = () => {
               <span className="text-[10px] font-bold text-amber-700 uppercase">Callbacks</span>
               <p className="text-xl font-black text-amber-900 mt-1">{callbackLeads}</p>
             </div>
+            <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+              <span className="text-[10px] font-bold text-indigo-700 uppercase">Proposal Sent</span>
+              <p className="text-xl font-black text-indigo-900 mt-1">{proposalSentLeads}</p>
+            </div>
             <div className="p-3 rounded-xl bg-purple-50 border border-purple-100">
               <span className="text-[10px] font-bold text-purple-700 uppercase">Converted</span>
               <p className="text-xl font-black text-purple-900 mt-1">{convertedLeads}</p>
@@ -273,7 +279,7 @@ export const AnalyticsDashboard = () => {
               <span className="text-[10px] font-bold text-rose-700 uppercase">Not Interested</span>
               <p className="text-xl font-black text-rose-900 mt-1">{notInterestedLeads}</p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
+            <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 col-span-2">
               <span className="text-[10px] font-bold text-slate-700 uppercase">Invalid Numbers</span>
               <p className="text-xl font-black text-slate-900 mt-1">{invalidLeads}</p>
             </div>

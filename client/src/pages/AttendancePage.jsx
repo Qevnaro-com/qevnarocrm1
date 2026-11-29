@@ -1,38 +1,37 @@
 import React from 'react';
 import AttendanceCalendar from '../components/attendance/AttendanceCalendar';
+import LiveShiftDuration from '../components/attendance/LiveShiftDuration';
 import { useAttendance } from '../context/AttendanceContext';
 import { useAuth } from '../context/AuthContext';
 import {
   CalendarCheck2,
-  Clock,
   LogIn,
   LogOut,
-  UserCheck,
-  AlertCircle,
   FileText,
-  Sparkles,
   CheckCircle2,
   CalendarOff,
-  Sun
 } from 'lucide-react';
 
 export const AttendancePage = ({ onOpenPunchModal }) => {
-  const { currentUser } = useAuth();
+  const { isAdmin } = useAuth();
   const {
     records,
-    todayRecord,
     hasPunchedIn,
     hasPunchedOut,
     isOnLeave,
-    liveDuration,
     getTodayTeamStats,
   } = useAttendance();
 
   const stats = getTodayTeamStats();
 
-  // Find all submitted daily work summaries
-  const recentSummaries = records
+  // Most recent submitted daily work summaries / leave logs (sorted newest first)
+  const recentSummaries = [...records]
     .filter((r) => r.workSummary && r.workSummary.trim().length > 0)
+    .sort((a, b) => {
+      const dateDiff = String(b.date || '').localeCompare(String(a.date || ''));
+      if (dateDiff !== 0) return dateDiff;
+      return new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0);
+    })
     .slice(0, 5);
 
   return (
@@ -53,7 +52,9 @@ export const AttendancePage = ({ onOpenPunchModal }) => {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4 bg-white/10 p-3 rounded-2xl border border-white/10">
           <div className="text-left sm:text-right">
             <p className="text-[10px] text-blue-200 uppercase font-semibold">Today's Status</p>
-            <p className="text-base sm:text-lg font-mono font-black text-white">{liveDuration}</p>
+            <p className="text-base sm:text-lg font-mono font-black text-white">
+              <LiveShiftDuration format="hms" />
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -106,38 +107,40 @@ export const AttendancePage = ({ onOpenPunchModal }) => {
         </div>
       </div>
 
-      {/* Team Attendance KPI Badges */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase">Team Members</span>
-          <p className="text-2xl font-black text-slate-900 mt-1">{stats.totalEmployees}</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">Active workforce</p>
-        </div>
+      {/* Team Attendance KPI Badges (Admin) */}
+      {isAdmin && (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <span className="text-[11px] font-bold text-slate-500 uppercase">Team Members</span>
+            <p className="text-2xl font-black text-slate-900 mt-1">{stats.totalEmployees}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">Active workforce</p>
+          </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-emerald-700 uppercase">Punched In Today</span>
-          <p className="text-2xl font-black text-emerald-700 mt-1">{stats.punchedInCount}</p>
-          <p className="text-[10px] text-emerald-600 font-medium mt-0.5">{stats.totalPresent} on-time arrivals</p>
-        </div>
+          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <span className="text-[11px] font-bold text-emerald-700 uppercase">Punched In Today</span>
+            <p className="text-2xl font-black text-emerald-700 mt-1">{stats.punchedInCount}</p>
+            <p className="text-[10px] text-emerald-600 font-medium mt-0.5">{stats.totalPresent} on-time arrivals</p>
+          </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-amber-700 uppercase">Late Arrivals</span>
-          <p className="text-2xl font-black text-amber-700 mt-1">{stats.totalLate}</p>
-          <p className="text-[10px] text-amber-600 font-medium mt-0.5">Punched in after 11:30 AM</p>
-        </div>
+          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <span className="text-[11px] font-bold text-amber-700 uppercase">Late Arrivals</span>
+            <p className="text-2xl font-black text-amber-700 mt-1">{stats.totalLate}</p>
+            <p className="text-[10px] text-amber-600 font-medium mt-0.5">Punched in after 11:30 AM</p>
+          </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-orange-700 uppercase">Half Day Shifts</span>
-          <p className="text-2xl font-black text-orange-700 mt-1">{stats.totalHalfDay}</p>
-          <p className="text-[10px] text-orange-600 font-medium mt-0.5">Checkout before 4:30 PM</p>
-        </div>
+          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+            <span className="text-[11px] font-bold text-orange-700 uppercase">Half Day Shifts</span>
+            <p className="text-2xl font-black text-orange-700 mt-1">{stats.totalHalfDay}</p>
+            <p className="text-[10px] text-orange-600 font-medium mt-0.5">Checkout before 4:30 PM</p>
+          </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs col-span-2 md:col-span-1">
-          <span className="text-[11px] font-bold text-purple-700 uppercase">On Leave Today</span>
-          <p className="text-2xl font-black text-purple-700 mt-1">{stats.totalLeave || 0}</p>
-          <p className="text-[10px] text-purple-600 font-medium mt-0.5">Approved leave logs</p>
+          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs col-span-2 md:col-span-1">
+            <span className="text-[11px] font-bold text-purple-700 uppercase">On Leave Today</span>
+            <p className="text-2xl font-black text-purple-700 mt-1">{stats.totalLeave || 0}</p>
+            <p className="text-[10px] text-purple-600 font-medium mt-0.5">Approved leave logs</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Admin Monthly Calendar Sheet */}
       <AttendanceCalendar />

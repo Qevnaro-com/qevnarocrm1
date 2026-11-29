@@ -21,19 +21,20 @@ export const login = async (req, res) => {
     // Fallback only if MongoDB is not connected
     if (mongoose.connection.readyState !== 1) {
       const demoUsers = [
-        { _id: 'usr_admin_1', name: 'adminqevnaro', email: 'admin@qevnaro.com', role: 'Super Admin', department: 'Management' },
-        { _id: 'usr_caller_1', name: 'Rajesh Sharma', email: 'rajesh@qevnaro.com', role: 'Caller', department: 'Sales & Telecalling' },
-        { _id: 'usr_caller_2', name: 'Priya Patel', email: 'priya@qevnaro.com', role: 'Caller', department: 'Sales & Telecalling' },
-        { _id: 'usr_emp_1', name: 'Neha Mehta', email: 'neha@qevnaro.com', role: 'Employee', department: 'Client Operations' },
+        { _id: 'usr_admin_1', name: 'adminqevnaro', email: 'admin@qevnaro.com', password: 'adminpassword123', role: 'Super Admin', department: 'Management' },
+        { _id: 'usr_caller_1', name: 'Rajesh Sharma', email: 'rajesh@qevnaro.com', password: 'callerpassword123', role: 'Caller', department: 'Sales & Telecalling' },
+        { _id: 'usr_caller_2', name: 'Priya Patel', email: 'priya@qevnaro.com', password: 'priyapassword123', role: 'Caller', department: 'Sales & Telecalling' },
+        { _id: 'usr_emp_1', name: 'Neha Mehta', email: 'neha@qevnaro.com', password: 'nehapassword123', role: 'Employee', department: 'Client Operations' },
       ];
 
       const found = demoUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      if (found) {
+      if (found && found.password === password) {
+        const { password: _pwd, ...safeUser } = found;
         const token = generateToken(found._id, found.role);
         return res.status(200).json({
           success: true,
           token,
-          user: found,
+          user: safeUser,
           note: 'Authenticated in standalone mode',
         });
       }
@@ -75,15 +76,25 @@ export const register = async (req, res) => {
   try {
     const { name, email, password, role, department, designation, phone, avatar, status } = req.body;
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (!name || !name.trim() || !email || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Name and email are required' });
+    }
+
+    const cleanPassword = password && password.trim() ? password.trim() : 'qevnaro123';
+    if (cleanPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ success: false, message: 'User with this email already exists' });
     }
 
     const user = await User.create({
-      name,
-      email,
-      password,
+      name: name.trim(),
+      email: normalizedEmail,
+      password: cleanPassword,
       role: role || 'Employee',
       department: department || 'Frontend Development',
       designation: designation || 'IT Specialist',
@@ -107,6 +118,8 @@ export const register = async (req, res) => {
         phone: user.phone,
         avatar: user.avatar,
         status: user.status,
+        dailyCallTarget: user.dailyCallTarget,
+        dailyConversionTarget: user.dailyConversionTarget,
       },
     });
   } catch (err) {
@@ -152,8 +165,15 @@ export const updateUser = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (name) user.name = name;
-    if (email) user.email = email.toLowerCase().trim();
+    if (name) user.name = name.trim();
+    if (email) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const duplicate = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
+      if (duplicate) {
+        return res.status(400).json({ success: false, message: 'Another user already uses this email' });
+      }
+      user.email = normalizedEmail;
+    }
     if (role) user.role = role;
     if (department) user.department = department;
     if (designation) user.designation = designation;
@@ -238,6 +258,10 @@ export const deleteUser = async (req, res) => {
 // @route   PATCH /api/auth/users/:id/status
 export const toggleUserStatus = async (req, res) => {
   try {
+    if (String(req.user._id) === String(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Cannot deactivate your own account' });
+    }
+
     const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });

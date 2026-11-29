@@ -107,11 +107,11 @@ export const ChangePasswordModal = ({ user, isOpen, onClose }) => {
             </div>
           </div>
 
-          {/* Current Password view */}
+          {/* Security Notice */}
           <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
-            <p className="text-[10px] font-bold uppercase text-slate-500">Current Assigned Password:</p>
-            <p className="text-xs font-mono font-bold text-brand-navy mt-0.5">
-              {user.password || 'qevnaro123'}
+            <p className="text-[10px] font-bold uppercase text-slate-500">Credential Security</p>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              Existing passwords are encrypted in the database. Enter a new password below to reset access immediately.
             </p>
           </div>
 

@@ -1,28 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAttendance } from '../../context/AttendanceContext';
 import { useAuth } from '../../context/AuthContext';
-import { ATTENDANCE_STATUS, ATTENDANCE_STATUS_CONFIG } from '../../types/constants';
+import { ATTENDANCE_STATUS } from '../../types/constants';
 import {
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  UserCheck,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
   X
 } from 'lucide-react';
 
 export const AttendanceCalendar = () => {
-  const { records } = useAttendance();
-  const { users } = useAuth();
+  const { records, fetchAttendance } = useAttendance();
+  const { users, currentUser, isAdmin } = useAuth();
 
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedCellRecord, setSelectedCellRecord] = useState(null);
 
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth(); // 0-indexed
+
+  // Fetch attendance whenever the viewed month/year changes
+  useEffect(() => {
+    fetchAttendance(currentYear, currentMonth + 1);
+  }, [currentYear, currentMonth, fetchAttendance]);
+
+  const displayedUsers = isAdmin
+    ? users
+    : users.filter((u) => String(u._id) === String(currentUser?._id));
 
   // Number of days in current month
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -144,7 +147,7 @@ export const AttendanceCalendar = () => {
           </thead>
 
           <tbody className="divide-y divide-slate-100">
-            {users.map((user) => {
+            {displayedUsers.map((user) => {
               let userPresentCount = 0;
 
               return (
@@ -235,7 +238,8 @@ export const AttendanceCalendar = () => {
                 <div>
                   <h4 className="font-bold text-sm text-slate-800">{selectedCellRecord.userName}</h4>
                   <p className="text-[11px] text-slate-500">
-                    {new Date(selectedCellRecord.date).toLocaleDateString('en-US', {
+                    {new Date(`${selectedCellRecord.date}T00:00:00+05:30`).toLocaleDateString('en-US', {
+                      timeZone: 'Asia/Kolkata',
                       weekday: 'long',
                       month: 'short',
                       day: 'numeric',

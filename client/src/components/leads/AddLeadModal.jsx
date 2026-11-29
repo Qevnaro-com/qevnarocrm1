@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLeads } from '../../context/LeadContext';
 import { useAuth } from '../../context/AuthContext';
 import { IT_SERVICES } from '../../types/constants';
-import { X, UserPlus, Phone, Building, Mail, MapPin, Sparkles } from 'lucide-react';
+import { X, UserPlus } from 'lucide-react';
 
 export const AddLeadModal = ({ isOpen, onClose }) => {
   const { addLead, callers } = useLeads();
@@ -16,10 +16,21 @@ export const AddLeadModal = ({ isOpen, onClose }) => {
     city: '',
     service: IT_SERVICES[0],
     notes: '',
-    assignedTo: isAdmin ? '' : currentUser?._id,
+    assignedTo: isAdmin ? '' : currentUser?._id || '',
   });
 
   const [errorMsg, setErrorMsg] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setErrorMsg('');
+      setFormData((prev) => ({
+        ...prev,
+        assignedTo: isAdmin ? prev.assignedTo || '' : currentUser?._id || '',
+      }));
+    }
+  }, [isOpen, isAdmin, currentUser?._id]);
 
   if (!isOpen) return null;
 
@@ -30,18 +41,26 @@ export const AddLeadModal = ({ isOpen, onClose }) => {
       return;
     }
 
-    await addLead(formData);
+    setErrorMsg('');
+    setIsSaving(true);
+    const res = await addLead(formData);
+    setIsSaving(false);
+
+    if (!res?.success) {
+      setErrorMsg(res?.message || 'Failed to save lead. Please try again.');
+      return;
+    }
+
     setFormData({
       name: '',
       phone: '',
       email: '',
       company: '',
       city: '',
-      service: 'Enterprise CRM Suite',
+      service: IT_SERVICES[0],
       notes: '',
-      assignedTo: isAdmin ? '' : currentUser?._id,
+      assignedTo: isAdmin ? '' : currentUser?._id || '',
     });
-    setErrorMsg('');
     onClose();
   };
 
@@ -208,9 +227,10 @@ export const AddLeadModal = ({ isOpen, onClose }) => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 text-xs font-bold rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand transition-all"
+              disabled={isSaving}
+              className="px-5 py-2.5 text-xs font-bold rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand transition-all disabled:opacity-50"
             >
-              Save Lead
+              {isSaving ? 'Saving...' : 'Save Lead'}
             </button>
           </div>
         </form>

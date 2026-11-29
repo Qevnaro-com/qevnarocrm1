@@ -5,13 +5,10 @@ import { LEAD_STATUS, LEAD_STATUS_CONFIG, ROLES } from '../../types/constants';
 import ClearLeadsModal from './ClearLeadsModal';
 import {
   Search,
-  Filter,
   Phone,
   Copy,
   Check,
-  ChevronRight,
   Clock,
-  UserPlus,
   Shuffle,
   Eye,
   Trash2,
@@ -20,18 +17,10 @@ import {
   Plus,
   MessageCircle,
 } from 'lucide-react';
-
-const getCleanWhatsAppPhone = (phone) => {
-  if (!phone) return '';
-  let clean = phone.replace(/[^\d]/g, '');
-  if (clean.length === 10) {
-    clean = '91' + clean;
-  }
-  return clean;
-};
+import { getCleanWhatsAppPhone } from './UnifiedLeadHistory';
 
 export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetails }) => {
-  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead, clearAllLeads, logWhatsAppMessage } = useLeads();
+  const { leads, accessibleLeads, callers, bulkAssignLeads, autoDistributeLeads, deleteLead, logWhatsAppMessage } = useLeads();
   const { isAdmin, currentUser } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,17 +86,6 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
     navigator.clipboard.writeText(phone);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const handleClearAll = async () => {
-    if (!window.confirm(`Clear all ${leads.length} leads? This action cannot be undone.`)) return;
-
-    const result = await clearAllLeads();
-    if (result.success) {
-      setSelectedIds([]);
-    } else {
-      window.alert(result.message || 'Failed to clear leads');
-    }
   };
 
   return (
@@ -406,9 +384,12 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
                         </button>
                         {(isAdmin || currentUser?.role === ROLES.CALLER || currentUser?.role === 'Caller' || currentUser?.role === 'Employee') && (
                           <button
-                            onClick={() => {
+                            onClick={async () => {
                               if (window.confirm(`Delete lead "${lead.name || lead.phone}"? This action cannot be undone.`)) {
-                                deleteLead(lead._id);
+                                const res = await deleteLead(lead._id);
+                                if (!res?.success) {
+                                  window.alert(res?.message || 'Failed to delete lead');
+                                }
                               }
                             }}
                             className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors border border-rose-100"
@@ -424,7 +405,7 @@ export const LeadTable = ({ onOpenCsvModal, onOpenAddLeadModal, onViewLeadDetail
               })
             ) : (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-400">
+                <td colSpan={isAdmin ? 8 : 7} className="p-8 text-center text-slate-400">
                   No leads found matching current filter criteria.
                 </td>
               </tr>

@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAttendance } from '../../context/AttendanceContext';
 import { useAuth } from '../../context/AuthContext';
+import LiveShiftDuration from './LiveShiftDuration';
 import {
   X,
   Clock,
   CheckCircle2,
   AlertCircle,
-  FileText,
   LogOut,
   LogIn,
-  Calendar,
   Sparkles,
   CalendarOff,
   Sun,
@@ -18,13 +17,12 @@ import {
 } from 'lucide-react';
 
 export const PunchModal = ({ isOpen, onClose, initialTab = 'punch' }) => {
-  const { currentUser, isAdmin } = useAuth();
+  const { currentUser } = useAuth();
   const {
     todayRecord,
     hasPunchedIn,
     hasPunchedOut,
     isOnLeave,
-    liveDuration,
     punchIn,
     punchOut,
     applyLeave,
@@ -41,13 +39,21 @@ export const PunchModal = ({ isOpen, onClose, initialTab = 'punch' }) => {
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab);
+      setErrorMsg('');
+      setSuccessMsg('');
+    }
+  }, [isOpen, initialTab]);
+
   if (!isOpen) return null;
 
   // Calculate current IST hours and minutes for live warnings
   const now = new Date();
   const istFormatter = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Kolkata',
-    hour12: false,
+    hourCycle: 'h23',
     hour: 'numeric',
     minute: 'numeric',
   });
@@ -231,7 +237,9 @@ export const PunchModal = ({ isOpen, onClose, initialTab = 'punch' }) => {
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">Active Time</p>
-              <p className="text-lg sm:text-xl font-mono font-black text-brand-accent">{liveDuration}</p>
+              <p className="text-lg sm:text-xl font-mono font-black text-brand-accent">
+                <LiveShiftDuration format="hms" />
+              </p>
               <span className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
                 isOnLeave
                   ? 'bg-purple-100 text-purple-800 border border-purple-200'
@@ -297,7 +305,7 @@ export const PunchModal = ({ isOpen, onClose, initialTab = 'punch' }) => {
                   <button
                     disabled={isSubmitting}
                     onClick={handlePunchIn}
-                    className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-brand-navy hover:bg-brand-navy-light text-white shadow-brand flex items-center justify-center gap-2 transition-all transform hover:scale-101 active:scale-98 disabled:opacity-50"
+                    className="w-full py-3.5 px-4 rounded-xl font-bold text-sm bg-brand-navy hover:bg-brand-navy-light text-white shadow-brand flex items-center justify-center gap-2 transition-all transform active:scale-95 disabled:opacity-50"
                   >
                     <LogIn className="w-4 h-4 text-emerald-400" />
                     <span>{isSubmitting ? 'Punching In...' : 'Punch In Shift'}</span>

@@ -23,6 +23,14 @@ const formatINR = (val) => {
   return `₹${num.toLocaleString('en-IN')}`;
 };
 
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
   const { createProposal } = useLeads();
   const { currentUser } = useAuth();
@@ -133,8 +141,8 @@ export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
       <tr>
         <td style="padding:12px 14px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:700;">${i + 1}</td>
         <td style="padding:12px 14px;border-bottom:1px solid #e2e8f0;">
-          <div style="font-weight:700;color:#0f172a;font-size:13px;">${it.title}</div>
-          ${it.description ? `<div style="color:#64748b;font-size:11px;margin-top:3px;">${it.description}</div>` : ''}
+          <div style="font-weight:700;color:#0f172a;font-size:13px;">${escapeHtml(it.title)}</div>
+          ${it.description ? `<div style="color:#64748b;font-size:11px;margin-top:3px;">${escapeHtml(it.description)}</div>` : ''}
         </td>
         <td style="padding:12px 14px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#091744;font-family:monospace;font-size:13px;">
           ₹${Number(it.amount).toLocaleString('en-IN')}
@@ -147,7 +155,7 @@ export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${proposal.quoteNumber} - ${lead.name} - Qevnaro IT Solutions</title>
+  <title>${escapeHtml(proposal.quoteNumber)} - ${escapeHtml(lead.name)} - Qevnaro IT Solutions</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 32px; color: #1e293b; background: #fff; }
     .card { max-width: 780px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
@@ -175,7 +183,7 @@ export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
         <div style="font-size:12px;color:#cbd5e1;">Web &bull; Mobile Apps &bull; UI/UX &bull; Brand Engineering</div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:16px;font-weight:800;font-family:monospace;">${proposal.quoteNumber}</div>
+        <div style="font-size:16px;font-weight:800;font-family:monospace;">${escapeHtml(proposal.quoteNumber)}</div>
         <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">Date: ${new Date().toLocaleDateString('en-IN')}</div>
         <div style="font-size:11px;color:#93c5fd;margin-top:2px;">Valid for 7 Days</div>
       </div>
@@ -184,14 +192,14 @@ export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
       <div class="grid">
         <div>
           <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Prepared For</div>
-          <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:4px;">${lead.name}</div>
-          ${lead.company ? `<div style="font-size:12px;color:#475569;">${lead.company}</div>` : ''}
-          <div style="font-size:12px;color:#2977FD;font-family:monospace;margin-top:2px;">${lead.phone}</div>
+          <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:4px;">${escapeHtml(lead.name)}</div>
+          ${lead.company ? `<div style="font-size:12px;color:#475569;">${escapeHtml(lead.company)}</div>` : ''}
+          <div style="font-size:12px;color:#2977FD;font-family:monospace;margin-top:2px;">${escapeHtml(lead.phone)}</div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Prepared By</div>
-          <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:4px;">${currentUser?.name || 'Qevnaro Team'}</div>
-          <div style="font-size:12px;color:#475569;">${packageTitle}</div>
+          <div style="font-size:13px;font-weight:700;color:#0f172a;margin-top:4px;">${escapeHtml(currentUser?.name || 'Qevnaro Team')}</div>
+          <div style="font-size:12px;color:#475569;">${escapeHtml(packageTitle)}</div>
         </div>
       </div>
 
@@ -213,9 +221,9 @@ export const ProposalGeneratorModal = ({ lead, isOpen, onClose, onSaved }) => {
       </div>
 
       <div class="meta">
-        <div><strong>Estimated Timeline:</strong> ${timeline}</div>
-        <div><strong>Payment Terms:</strong> ${paymentTerms}</div>
-        ${notes ? `<div><strong>Notes:</strong> ${notes}</div>` : ''}
+        <div><strong>Estimated Timeline:</strong> ${escapeHtml(timeline)}</div>
+        <div><strong>Payment Terms:</strong> ${escapeHtml(paymentTerms)}</div>
+        ${notes ? `<div><strong>Notes:</strong> ${escapeHtml(notes)}</div>` : ''}
       </div>
     </div>
   </div>

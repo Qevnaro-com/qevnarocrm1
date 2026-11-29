@@ -507,37 +507,37 @@ export const TelecallingScreen = () => {
                     </select>
                   </div>
 
-                  {selectedStatus === LEAD_STATUS.CALLBACK_REQUIRED ? (
-                    <div>
-                      <label className="block text-xs font-bold text-amber-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        Follow-up Date &amp; Time <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="datetime-local"
-                        value={callbackDateTime}
-                        onChange={(e) => setCallbackDateTime(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                        required
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                        <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
-                        Expected Deal Value (₹)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={dealValueInput}
-                        onChange={(e) => setDealValueInput(e.target.value)}
-                        placeholder="e.g. 35000"
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
-                      />
-                    </div>
-                  )}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                      <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
+                      Expected Deal Value (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={dealValueInput}
+                      onChange={(e) => setDealValueInput(e.target.value)}
+                      placeholder="e.g. 35000"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
+                    />
+                  </div>
                 </div>
+
+                {selectedStatus === LEAD_STATUS.CALLBACK_REQUIRED && (
+                  <div>
+                    <label className="block text-xs font-bold text-amber-700 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      Follow-up Date &amp; Time <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={callbackDateTime}
+                      onChange={(e) => setCallbackDateTime(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border-2 border-amber-300 bg-amber-50/50 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      required
+                    />
+                  </div>
+                )}
 
                 {/* Notes Input Area */}
                 <div>
@@ -728,8 +728,10 @@ export const TelecallingScreen = () => {
                   type="button"
                   onClick={async () => {
                     const clean = getCleanWhatsAppPhone(activeLead.phone);
-                    const url = `https://wa.me/${clean}?text=${encodeURIComponent(customWhatsAppMsg)}`;
-                    window.open(url, '_blank', 'noopener,noreferrer');
+                    if (clean) {
+                      const url = `https://wa.me/${clean}?text=${encodeURIComponent(customWhatsAppMsg)}`;
+                      window.open(url, '_blank', 'noopener,noreferrer');
+                    }
                     const selectedTmpl = WHATSAPP_TEMPLATES.find((t) => t.id === selectedTemplateId);
                     await logWhatsAppMessage(
                       activeLead._id,

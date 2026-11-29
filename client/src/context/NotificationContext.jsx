@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { notificationAPI } from '../services/api';
 
@@ -17,15 +17,17 @@ export const NotificationProvider = ({ children }) => {
     overdueFollowupsCount: 0,
   });
   const [loading, setLoading] = useState(false);
+  const lastSyncRef = useRef(0);
 
-  const refreshNotifications = useCallback(async () => {
+  const refreshNotifications = useCallback(async ({ silent = false } = {}) => {
     if (!currentUser) {
       setNotifications([]);
       setUnreadCount(0);
       return;
     }
 
-    setLoading(true);
+    lastSyncRef.current = Date.now();
+    if (!silent) setLoading(true);
     try {
       const res = await notificationAPI.getNotifications();
       if (res.success) {
@@ -39,7 +41,7 @@ export const NotificationProvider = ({ children }) => {
     } catch (err) {
       console.warn('Notification sync warning:', err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [currentUser]);
 
@@ -49,8 +51,12 @@ export const NotificationProvider = ({ children }) => {
 
   useEffect(() => {
     const handleFocus = () => {
-      if (currentUser && document.visibilityState === 'visible') {
-        refreshNotifications();
+      if (
+        currentUser &&
+        document.visibilityState === 'visible' &&
+        Date.now() - lastSyncRef.current > 2000
+      ) {
+        refreshNotifications({ silent: true });
       }
     };
 
@@ -59,7 +65,7 @@ export const NotificationProvider = ({ children }) => {
 
     const interval = setInterval(() => {
       if (currentUser && document.visibilityState === 'visible') {
-        refreshNotifications();
+        refreshNotifications({ silent: true });
       }
     }, 20000);
 
@@ -71,6 +77,9 @@ export const NotificationProvider = ({ children }) => {
   }, [currentUser, refreshNotifications]);
 
   const markAsRead = async (id) => {
+    const target = notifications.find((n) => n._id === id);
+    if (!target || target.isRead) return;
+
     setNotifications((prev) =>
       prev.map((n) => (n._id === id ? { ...n, isRead: true } : n))
     );

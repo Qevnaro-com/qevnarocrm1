@@ -24,7 +24,13 @@ const getHeaders = (isMultipart = false) => {
 };
 
 const handleResponse = async (response) => {
-  const data = await response.json();
+  const text = await response.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: text || `Request failed with status ${response.status}` };
+  }
   if (!response.ok) {
     const errorMsg = data.message || `Request failed with status ${response.status}`;
     throw new Error(errorMsg);
@@ -302,15 +308,6 @@ export const taskAPI = {
   },
 };
 
-export const analyticsAPI = {
-  getOverview: async () => {
-    const res = await fetch(`${API_BASE}/analytics/overview`, {
-      headers: getHeaders(),
-    });
-    return handleResponse(res);
-  },
-};
-
 export const notificationAPI = {
   getNotifications: async () => {
     const res = await fetch(`${API_BASE}/notifications`, {
@@ -349,6 +346,5 @@ export default {
   leads: leadAPI,
   attendance: attendanceAPI,
   tasks: taskAPI,
-  analytics: analyticsAPI,
   notifications: notificationAPI,
 };

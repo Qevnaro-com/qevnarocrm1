@@ -34,7 +34,7 @@ export const LoginPage = () => {
     setErrorMsg('');
     setLoading(true);
 
-    const res = await login(email, password);
+    const res = await login(email, password, rememberMe);
     setLoading(false);
 
     if (!res.success) {
@@ -52,7 +52,7 @@ export const LoginPage = () => {
 
       {/* Brand Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 px-4">
-        <div className="inline-flex p-3 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-brand mb-4">
+        <div className="inline-flex p-2 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/15 shadow-brand mb-4">
           <Logo variant="dark" size="lg" showSubtitle={false} />
         </div>
         <h1 className="text-2xl font-black text-white tracking-tight">QevnaroCRM Portal</h1>
@@ -135,7 +135,7 @@ export const LoginPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-xl font-bold text-xs bg-brand-navy hover:bg-brand-navy-light text-white shadow-brand flex items-center justify-center gap-2 transition-all transform active:scale-98 disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-xl font-bold text-xs bg-brand-navy hover:bg-brand-navy-light text-white shadow-brand flex items-center justify-center gap-2 transition-all transform active:scale-95 disabled:opacity-50"
             >
               <span>{loading ? 'Verifying Credentials...' : 'Sign In to Workspace'}</span>
               <ArrowRight className="w-3.5 h-3.5" />

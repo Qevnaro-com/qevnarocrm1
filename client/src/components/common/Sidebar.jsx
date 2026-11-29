@@ -11,8 +11,6 @@ import {
   CalendarCheck2,
   BarChart3,
   CheckSquare,
-  ShieldAlert,
-  ChevronRight,
   Headphones,
   Upload,
   UserPlus,
@@ -126,11 +124,11 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
       >
         {/* Brand Header */}
         <div>
-          <div className="h-16 px-5 border-b border-white/10 flex items-center justify-between">
-            <Logo variant="dark" size="md" />
+          <div className="py-3.5 px-4 border-b border-white/10 flex items-center justify-between gap-2">
+            <Logo variant="dark" size="md" showSubtitle={true} />
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 lg:hidden transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 lg:hidden transition-colors shrink-0"
               aria-label="Close menu"
             >
               <X className="w-5 h-5" />
@@ -145,7 +143,7 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
                   if (onClose) onClose();
                   onOpenCsvModal();
                 }}
-                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand transition-all transform active:scale-98"
+                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-white shadow-brand transition-all transform active:scale-95"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Import Leads CSV</span>
@@ -184,7 +182,7 @@ export const Sidebar = ({ onOpenCsvModal, isOpen, onClose }) => {
                   <span>{item.name}</span>
                 </div>
                 {item.badge && (
-                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900 shadow-sm animate-pulse">
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-400 text-slate-900 shadow-sm">
                     {item.badge}
                   </span>
                 )}

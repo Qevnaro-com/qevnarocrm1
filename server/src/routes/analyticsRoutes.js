@@ -1,7 +1,6 @@
 import express from 'express';
 import Lead from '../models/Lead.js';
 import User from '../models/User.js';
-import Attendance from '../models/Attendance.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();

@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import Papa from 'papaparse';
 import { useLeads } from '../../context/LeadContext';
-import { useAuth } from '../../context/AuthContext';
 import {
   X,
   UploadCloud,
@@ -9,12 +8,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Download,
-  Users,
-  Shuffle,
   ChevronRight,
   CheckSquare,
-  PhoneCall,
-  Calendar,
 } from 'lucide-react';
 
 export const CsvUploadModal = ({ isOpen, onClose }) => {
@@ -30,10 +25,6 @@ export const CsvUploadModal = ({ isOpen, onClose }) => {
   const [createCallingTask, setCreateCallingTask] = useState(true);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskPriority, setTaskPriority] = useState('High');
-  const [taskDueDate, setTaskDueDate] = useState(() => {
-    const d = new Date(Date.now() + 24 * 3600 * 1000);
-    return d.toISOString().slice(0, 10);
-  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [importSuccess, setImportSuccess] = useState(null);
@@ -151,6 +142,7 @@ export const CsvUploadModal = ({ isOpen, onClose }) => {
       });
 
       const callerObj = callers.find((c) => String(c._id) === String(selectedCallerId));
+      const defaultDueDate = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
 
       const res = await importLeads(formattedLeads, {
         autoDistribute: assignmentMode === 'ROUND_ROBIN',
@@ -159,17 +151,22 @@ export const CsvUploadModal = ({ isOpen, onClose }) => {
         taskTitle:
           taskTitle.trim() ||
           `Call & WhatsApp: Batch of ${formattedLeads.length} leads (${file?.name || 'CSV'})`,
-        taskDueDate,
+        taskDueDate: defaultDueDate,
         taskPriority,
       });
 
       setIsProcessing(false);
+      if (!res?.success) {
+        setErrorMsg(res?.message || 'CSV import failed. Please verify your CSV columns.');
+        return;
+      }
+
       setImportSuccess({
         count: res.count,
         assignmentMode,
         assignedCallerName: callerObj?.name || res.assignedTo,
         activeCallers: callers.length,
-        createdTask: createCallingTask,
+        createdTask: createCallingTask && (res.tasksCount > 0),
         taskTitle:
           taskTitle.trim() ||
           `Call & WhatsApp: Batch of ${formattedLeads.length} leads`,

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLeads } from '../../context/LeadContext';
 import { useAuth } from '../../context/AuthContext';
 import { LEAD_STATUS, LEAD_STATUS_CONFIG } from '../../types/constants';
+import { getCleanWhatsAppPhone } from '../leads/UnifiedLeadHistory';
 import {
   Phone,
   MessageCircle,
@@ -18,17 +19,7 @@ import {
   Trash2,
   AlertCircle,
   CheckCircle2,
-  ArrowUpRight,
 } from 'lucide-react';
-
-const getCleanWhatsAppPhone = (phone) => {
-  if (!phone) return '';
-  let clean = phone.replace(/[^\d]/g, '');
-  if (clean.length === 10) {
-    clean = '91' + clean;
-  }
-  return clean;
-};
 
 export const ClientFollowupCard = ({ lead, onViewDetails }) => {
   const { updateLeadStatus, addLeadNote, logWhatsAppMessage, deleteLead, toggleStarLead } = useLeads();

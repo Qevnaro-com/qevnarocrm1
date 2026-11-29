@@ -72,7 +72,7 @@ export const PipelinePage = () => {
     updateDealValue,
     logWhatsAppMessage,
   } = useLeads();
-  const { isAdmin, currentUser } = useAuth();
+  const { isAdmin } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [callerFilter, setCallerFilter] = useState('ALL');

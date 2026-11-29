@@ -6,6 +6,8 @@ import User from '../models/User.js';
 import Task from '../models/Task.js';
 import { createNotificationSafe } from './notificationController.js';
 
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @desc    Get leads (filtered by role)
 // @route   GET /api/leads
 export const getLeads = async (req, res) => {
@@ -41,12 +43,13 @@ export const getLeads = async (req, res) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(search);
       conditions.push({
         $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { phone: { $regex: search, $options: 'i' } },
-          { company: { $regex: search, $options: 'i' } },
-          { city: { $regex: search, $options: 'i' } },
+          { name: { $regex: safeSearch, $options: 'i' } },
+          { phone: { $regex: safeSearch, $options: 'i' } },
+          { company: { $regex: safeSearch, $options: 'i' } },
+          { city: { $regex: safeSearch, $options: 'i' } },
         ],
       });
     }
@@ -102,11 +105,28 @@ export const updateLeadStatus = async (req, res) => {
       return res.status(403).json({ success: false, message: access.message });
     }
 
-    if (status === 'Callback Required' && !callbackDate) {
+    const allowedStatuses = Lead.schema.path('status').enumValues;
+    if (!status || !allowedStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
-        message: 'Mandatory callback date & time required for Callback Required status',
+        message: `Invalid lead status: ${status || 'empty'}`,
       });
+    }
+
+    if (status === 'Callback Required') {
+      if (!callbackDate) {
+        return res.status(400).json({
+          success: false,
+          message: 'Mandatory callback date & time required for Callback Required status',
+        });
+      }
+      const parsedCb = new Date(callbackDate);
+      if (isNaN(parsedCb.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid callback date & time provided',
+        });
+      }
     }
 
     const historyEntry = {
@@ -317,14 +337,19 @@ export const uploadCsvLeads = async (req, res) => {
     // If file was uploaded via multipart/form-data
     if (req.file) {
       leadsArray = [];
-      await new Promise((resolve, reject) => {
-        fs.createReadStream(req.file.path)
-          .pipe(csvParser())
-          .on('data', (row) => leadsArray.push(row))
-          .on('end', resolve)
-          .on('error', reject);
-      });
-      fs.unlinkSync(req.file.path);
+      try {
+        await new Promise((resolve, reject) => {
+          fs.createReadStream(req.file.path)
+            .pipe(csvParser())
+            .on('data', (row) => leadsArray.push(row))
+            .on('end', resolve)
+            .on('error', reject);
+        });
+      } finally {
+        if (fs.existsSync(req.file.path)) {
+          fs.unlinkSync(req.file.path);
+        }
+      }
     }
 
     if (!leadsArray || !leadsArray.length) {
@@ -336,12 +361,25 @@ export const uploadCsvLeads = async (req, res) => {
 
     if (assignedTo && assignedTo !== 'UNASSIGNED' && assignedTo !== 'AUTO_DISTRIBUTE') {
       singleCaller = await User.findById(assignedTo);
+      if (!singleCaller) {
+        return res.status(404).json({ success: false, message: 'Selected caller not found' });
+      }
     } else if (autoDistribute || assignedTo === 'AUTO_DISTRIBUTE') {
       activeCallers = await User.find({ role: 'Caller', status: 'Active' });
     }
 
     let callerIdx = 0;
-    const leadsToInsert = leadsArray.map((row) => {
+    let skippedCount = 0;
+    const leadsToInsert = [];
+
+    for (const row of leadsArray) {
+      const companyVal = String(row.company || row.Company || '').trim();
+      const phoneVal = String(row.phone || row.Phone || row['Phone Number'] || row['Mobile'] || '').replace(/\s+/g, '').trim();
+      if (!phoneVal) {
+        skippedCount++;
+        continue;
+      }
+
       let assignedId = null;
       let assignedName = 'Unassigned';
 
@@ -355,20 +393,18 @@ export const uploadCsvLeads = async (req, res) => {
         callerIdx++;
       }
 
-      const companyVal = row.company || row.Company || '';
-      const phoneVal = String(row.phone || row.Phone || row['Phone Number'] || row['Mobile'] || '').replace(/\s+/g, '');
-      const cityVal = row.city || row.City || '';
-      const serviceVal = row.services || row.Services || row.service || row.Service || 'Custom IT Solutions';
-      const nameVal = row.name || row.Name || companyVal || 'Client Lead';
+      const cityVal = String(row.city || row.City || '').trim();
+      const serviceVal = String(row.services || row.Services || row.service || row.Service || 'Custom IT Solutions').trim();
+      const nameVal = String(row.name || row.Name || companyVal || 'Client Lead').trim();
 
-      return {
+      leadsToInsert.push({
         name: nameVal,
         phone: phoneVal,
-        email: row.email || row.Email || '',
+        email: String(row.email || row.Email || '').trim(),
         company: companyVal,
         city: cityVal,
         service: serviceVal,
-        notes: row.notes || row.Notes || '',
+        notes: String(row.notes || row.Notes || '').trim(),
         status: 'New',
         assignedTo: assignedId,
         assignedToName: assignedName,
@@ -386,8 +422,15 @@ export const uploadCsvLeads = async (req, res) => {
             timestamp: new Date(),
           },
         ],
-      };
-    });
+      });
+    }
+
+    if (leadsToInsert.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid lead rows with phone numbers found in CSV',
+      });
+    }
 
     const inserted = await Lead.insertMany(leadsToInsert);
 
@@ -450,9 +493,10 @@ export const uploadCsvLeads = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: `Imported ${inserted.length} leads successfully${createdTasks.length ? ' and created calling tasks' : ''}`,
+      message: `Imported ${inserted.length} leads successfully${skippedCount ? ` (${skippedCount} rows without phone skipped)` : ''}${createdTasks.length ? ' and created calling tasks' : ''}`,
       count: inserted.length,
-      autoDistributed: autoDistribute || assignedTo === 'AUTO_DISTRIBUTE',
+      skippedCount,
+      autoDistributed: activeCallers.length > 0,
       assignedTo: singleCaller ? singleCaller.name : null,
       leads: inserted,
       tasks: createdTasks,
@@ -481,6 +525,11 @@ export const createLead = async (req, res) => {
       taskPriority = 'High',
     } = req.body;
 
+    const cleanPhone = String(phone || '').replace(/\s+/g, '').trim();
+    if (!cleanPhone) {
+      return res.status(400).json({ success: false, message: 'Phone number is required' });
+    }
+
     let assignedToName = 'Unassigned';
     let callerObj = null;
     if (assignedTo) {
@@ -489,8 +538,8 @@ export const createLead = async (req, res) => {
     }
 
     const lead = await Lead.create({
-      name,
-      phone: String(phone || '').replace(/\s+/g, ''),
+      name: (name && name.trim()) || company || 'Client Lead',
+      phone: cleanPhone,
       email: email || '',
       company: company || '',
       city: city || '',
@@ -557,24 +606,9 @@ export const addLeadNote = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
-    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
-      const isAssigned =
-        !lead.assignedTo ||
-        lead.assignedToName === 'Unassigned' ||
-        String(lead.assignedTo) === String(req.user._id) ||
-        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
-
-      if (!isAssigned) {
-        return res.status(403).json({
-          success: false,
-          message: `This lead is assigned to ${lead.assignedToName || 'another caller'}.`,
-        });
-      }
-
-      if (!lead.assignedTo || String(lead.assignedTo) !== String(req.user._id)) {
-        lead.assignedTo = req.user._id;
-        lead.assignedToName = req.user.name;
-      }
+    const access = ensureLeadAccess(lead, req.user);
+    if (!access.allowed) {
+      return res.status(403).json({ success: false, message: access.message });
     }
 
     lead.notes = note.trim();
@@ -610,24 +644,9 @@ export const logWhatsAppMessage = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
-    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
-      const isAssigned =
-        !lead.assignedTo ||
-        lead.assignedToName === 'Unassigned' ||
-        String(lead.assignedTo) === String(req.user._id) ||
-        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
-
-      if (!isAssigned) {
-        return res.status(403).json({
-          success: false,
-          message: `This lead is assigned to ${lead.assignedToName || 'another caller'}.`,
-        });
-      }
-
-      if (!lead.assignedTo || String(lead.assignedTo) !== String(req.user._id)) {
-        lead.assignedTo = req.user._id;
-        lead.assignedToName = req.user.name;
-      }
+    const access = ensureLeadAccess(lead, req.user);
+    if (!access.allowed) {
+      return res.status(403).json({ success: false, message: access.message });
     }
 
     lead.lastContactedAt = new Date();
@@ -771,20 +790,9 @@ export const deleteLead = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Lead not found' });
     }
 
-    // Callers and Employees can delete their assigned leads or unassigned leads
-    if (req.user.role === 'Caller' || req.user.role === 'Employee') {
-      const isAssigned =
-        !lead.assignedTo ||
-        lead.assignedToName === 'Unassigned' ||
-        String(lead.assignedTo) === String(req.user._id) ||
-        (lead.assignedToName && req.user.name && lead.assignedToName.toLowerCase().trim() === req.user.name.toLowerCase().trim());
-
-      if (!isAssigned) {
-        return res.status(403).json({
-          success: false,
-          message: `Not authorized to delete lead assigned to ${lead.assignedToName || 'another caller'}`,
-        });
-      }
+    const access = ensureLeadAccess(lead, req.user);
+    if (!access.allowed) {
+      return res.status(403).json({ success: false, message: access.message });
     }
 
     await Lead.findByIdAndDelete(req.params.id);
@@ -825,6 +833,10 @@ export const toggleStarLead = async (req, res) => {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
       return res.status(404).json({ success: false, message: 'Lead not found' });
+    }
+    const access = ensureLeadAccess(lead, req.user);
+    if (!access.allowed) {
+      return res.status(403).json({ success: false, message: access.message });
     }
     lead.isStarred = !lead.isStarred;
     await lead.save();

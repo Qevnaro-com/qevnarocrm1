@@ -4,6 +4,8 @@ import { useAttendance } from '../../context/AttendanceContext';
 import { useLeads } from '../../context/LeadContext';
 import NotificationBell from './NotificationBell';
 import LeadDetailModal from '../leads/LeadDetailModal';
+import Logo from './Logo';
+import LiveShiftDuration from '../attendance/LiveShiftDuration';
 import {
   Clock,
   LogOut,
@@ -19,7 +21,7 @@ import { Link } from 'react-router-dom';
 
 export const Navbar = ({ onOpenPunchModal, onToggleMobileSidebar }) => {
   const { currentUser, logout, isAdmin, isCaller } = useAuth();
-  const { hasPunchedIn, hasPunchedOut, isOnLeave, liveDuration } = useAttendance();
+  const { hasPunchedIn, hasPunchedOut, isOnLeave } = useAttendance();
   const { accessibleLeads } = useLeads();
 
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -70,7 +72,7 @@ export const Navbar = ({ onOpenPunchModal, onToggleMobileSidebar }) => {
 
   return (
     <>
-      <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 px-3 sm:px-4 lg:px-8 flex items-center justify-between shadow-sm">
+      <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-3 sm:px-4 lg:px-8 flex items-center justify-between shadow-sm">
         {/* Left: Mobile Menu Trigger + Search or Brand */}
         <div className="flex items-center gap-2 sm:gap-4 flex-1 max-w-md">
           {/* Mobile Hamburger Drawer Trigger */}
@@ -86,9 +88,7 @@ export const Navbar = ({ onOpenPunchModal, onToggleMobileSidebar }) => {
           {/* Mobile Logo Mark */}
           <div className="lg:hidden shrink-0">
             <Link to="/" className="flex items-center">
-              <span className="font-black text-sm text-brand-navy tracking-tight">
-                Qevnaro<span className="text-brand-accent">CRM</span>
-              </span>
+              <Logo variant="light" size="sm" showSubtitle={false} />
             </Link>
           </div>
 
@@ -204,19 +204,23 @@ export const Navbar = ({ onOpenPunchModal, onToggleMobileSidebar }) => {
                     : hasPunchedOut
                     ? 'bg-slate-400'
                     : hasPunchedIn
-                    ? 'bg-emerald-500 animate-ping'
+                    ? 'bg-emerald-500'
                     : 'bg-amber-500'
                 }`}
               />
               <Clock className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
               <span className="font-semibold truncate max-w-[90px] sm:max-w-none">
-                {isOnLeave
-                  ? 'On Leave'
-                  : hasPunchedOut
-                  ? 'Checked Out'
-                  : hasPunchedIn
-                  ? `In (${liveDuration.slice(0, 5)})`
-                  : 'Punch In'}
+                {isOnLeave ? (
+                  'On Leave'
+                ) : hasPunchedOut ? (
+                  'Checked Out'
+                ) : hasPunchedIn ? (
+                  <>
+                    In (<LiveShiftDuration format="hm" />)
+                  </>
+                ) : (
+                  'Punch In'
+                )}
               </span>
             </button>
           </div>

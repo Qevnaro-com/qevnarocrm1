@@ -10,7 +10,7 @@ export const getISTTimeInfo = (date = new Date()) => {
     day: '2-digit',
     hour: 'numeric',
     minute: 'numeric',
-    hour12: false,
+    hourCycle: 'h23',
   });
   const parts = formatter.formatToParts(date);
   const map = {};
@@ -176,6 +176,13 @@ export const applyLeave = async (req, res) => {
     const { date, leaveReason, leaveType, userId } = req.body;
     const targetDate = date || dateStr;
 
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid leave date format. Expected YYYY-MM-DD.',
+      });
+    }
+
     // Super Admin can mark leave for other employees
     let targetUserId = req.user._id;
     let targetUserName = req.user.name;
@@ -183,11 +190,15 @@ export const applyLeave = async (req, res) => {
 
     if (userId && req.user.role === 'Super Admin' && String(userId) !== String(req.user._id)) {
       const targetUser = await User.findById(userId);
-      if (targetUser) {
-        targetUserId = targetUser._id;
-        targetUserName = targetUser.name;
-        targetUserRole = targetUser.role;
+      if (!targetUser) {
+        return res.status(404).json({
+          success: false,
+          message: 'Target employee not found.',
+        });
       }
+      targetUserId = targetUser._id;
+      targetUserName = targetUser.name;
+      targetUserRole = targetUser.role;
     }
 
     const existing = await Attendance.findOne({
